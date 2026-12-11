@@ -1,0 +1,565 @@
+{
+  "name": "WF-18 HIGH-risk Telegram review alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Check outstanding orders every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autorax-telegram-dispatch",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Immediate Telegram dispatch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "autorax-telegram-dispatch"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-18 HIGH-risk Telegram review alerts\", \"status\": \"running\", \"stage\": \"checking_unreviewed_orders\" }"
+      },
+      "name": "Record Telegram sweep started",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/alerts/telegram/sweep",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Queue new alerts and due reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-18 HIGH-risk Telegram review alerts\", \"status\": \"succeeded\", \"stage\": \"alerts_queued_{{ $(\"Queue new alerts and due reminders\").first().json.alerts_created || 0 }}\", \"finished_at\": \"{{ $now.toISO() }}\" }"
+      },
+      "name": "Record Telegram sweep outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTORAX_API }}/v1/alerts/telegram/due",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "500"
+            },
+            {
+              "name": "offset",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      "name": "Fetch due order alerts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const alerts = $input.first().json.items || []; return alerts.map(alert => ({json: alert}));"
+      },
+      "name": "Create one item per order alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "name": "Loop through due order alerts",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        840,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "name": "Respect Telegram send pace",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/alerts/{{ $json.alert_id }}/telegram/claim",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Recheck review status and claim alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.eligible }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "Order still needs review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.AUTORAX_TELEGRAM_CHAT_ID }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "name": "Send individual Telegram alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "notes": "Select the existing AutoraX Telegram credential after import. Each message has its own queue record and delivery acknowledgement."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/alerts/{{ $(\"Recheck review status and claim alert\").item.json.alert_id }}/telegram/confirmed",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({claim_token: $(\"Recheck review status and claim alert\").item.json.claim_token, provider_message_id: String($json.message_id || $json.result?.message_id || \"\") || null}) }}"
+      },
+      "name": "Record provider-confirmed delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/alerts/{{ $(\"Recheck review status and claim alert\").item.json.alert_id }}/telegram/failed",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({claim_token: $(\"Recheck review status and claim alert\").item.json.claim_token, error: String($json.error?.message || $json.message || \"Telegram send failed\").slice(0, 1000), retry_after_seconds: Number(String($json.error?.message || $json.message || \"\").match(/retry after\\s+(\\d+)/i)?.[1] || 0) || undefined}) }}"
+      },
+      "name": "Keep failed delivery queued",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        440
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-18 HIGH-risk Telegram review alerts\", \"status\": \"succeeded\", \"stage\": \"telegram_dispatch_completed\", \"finished_at\": \"{{ $now.toISO() }}\" }"
+      },
+      "name": "Record Telegram delivery finished",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Check outstanding orders every minute": {
+      "main": [
+        [
+          {
+            "node": "Record Telegram sweep started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Immediate Telegram dispatch": {
+      "main": [
+        [
+          {
+            "node": "Record Telegram sweep started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Telegram sweep started": {
+      "main": [
+        [
+          {
+            "node": "Queue new alerts and due reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue new alerts and due reminders": {
+      "main": [
+        [
+          {
+            "node": "Record Telegram sweep outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Telegram sweep outcome": {
+      "main": [
+        [
+          {
+            "node": "Fetch due order alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch due order alerts": {
+      "main": [
+        [
+          {
+            "node": "Create one item per order alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create one item per order alert": {
+      "main": [
+        [
+          {
+            "node": "Loop through due order alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop through due order alerts": {
+      "main": [
+        [
+          {
+            "node": "Record Telegram delivery finished",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respect Telegram send pace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respect Telegram send pace": {
+      "main": [
+        [
+          {
+            "node": "Recheck review status and claim alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck review status and claim alert": {
+      "main": [
+        [
+          {
+            "node": "Order still needs review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order still needs review?": {
+      "main": [
+        [
+          {
+            "node": "Send individual Telegram alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop through due order alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send individual Telegram alert": {
+      "main": [
+        [
+          {
+            "node": "Record provider-confirmed delivery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep failed delivery queued",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record provider-confirmed delivery": {
+      "main": [
+        [
+          {
+            "node": "Loop through due order alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep failed delivery queued": {
+      "main": [
+        [
+          {
+            "node": "Loop through due order alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "Every eligible HIGH-risk order is sent as an individual Telegram message. The one-minute sweep creates unreviewed reminders using TELEGRAM_REMINDER_INTERVAL_HOURS; claim checks the latest review immediately before sending. Pending alerts retry indefinitely with backoff and provider Retry-After. No daily cap."
+  }
+}

@@ -1,0 +1,1490 @@
+[
+  {
+    "id": "WF-1",
+    "name": "WF-1 Replay pipeline",
+    "nodes": [
+      {
+        "name": "Every 5 minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Use only in legacy replay mode"
+        ]
+      },
+      {
+        "name": "Use only in legacy replay mode",
+        "kind": "code",
+        "next": [
+          "Record replay run started"
+        ]
+      },
+      {
+        "name": "Record replay run started",
+        "kind": "httpRequest",
+        "next": [
+          "Run historical replay batch"
+        ]
+      },
+      {
+        "name": "Run historical replay batch",
+        "kind": "httpRequest",
+        "next": [
+          "New high-risk alerts?"
+        ]
+      },
+      {
+        "name": "New high-risk alerts?",
+        "kind": "if",
+        "next": [
+          "Start individual Telegram delivery",
+          "Record replay run succeeded"
+        ]
+      },
+      {
+        "name": "Start individual Telegram delivery",
+        "kind": "httpRequest",
+        "next": [
+          "Record replay run succeeded"
+        ]
+      },
+      {
+        "name": "Record replay run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-2",
+    "name": "WF-2 Error handler",
+    "nodes": [
+      {
+        "name": "On workflow error",
+        "kind": "errorTrigger",
+        "next": [
+          "Log failure"
+        ]
+      },
+      {
+        "name": "Log failure",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-3",
+    "name": "WF-3 Event ingest",
+    "nodes": [
+      {
+        "name": "Event webhook",
+        "kind": "webhook",
+        "next": [
+          "Ingest event"
+        ]
+      },
+      {
+        "name": "Ingest event",
+        "kind": "httpRequest",
+        "next": [
+          "Respond"
+        ]
+      },
+      {
+        "name": "Respond",
+        "kind": "respondToWebhook",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-4",
+    "name": "WF-4 Knowledge ingestion and policy reindex",
+    "nodes": [
+      {
+        "name": "Daily 02:00",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Reindex policy"
+        ]
+      },
+      {
+        "name": "Reindex policy",
+        "kind": "httpRequest",
+        "next": []
+      },
+      {
+        "name": "Google Drive file created",
+        "kind": "googleDriveTrigger",
+        "next": [
+          "Log ingestion started",
+          "Download File"
+        ]
+      },
+      {
+        "name": "Google Drive file updated",
+        "kind": "googleDriveTrigger",
+        "next": [
+          "Log ingestion started",
+          "Download File"
+        ]
+      },
+      {
+        "name": "Log ingestion started",
+        "kind": "httpRequest",
+        "next": []
+      },
+      {
+        "name": "Download File",
+        "kind": "googleDrive",
+        "next": [
+          "Validate supported file and label"
+        ]
+      },
+      {
+        "name": "Validate supported file and label",
+        "kind": "code",
+        "next": [
+          "Download and index document"
+        ]
+      },
+      {
+        "name": "Download and index document",
+        "kind": "httpRequest",
+        "next": [
+          "Log ingestion success"
+        ]
+      },
+      {
+        "name": "Log ingestion success",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-5",
+    "name": "WF-5 Replay control",
+    "nodes": [
+      {
+        "name": "Replay control",
+        "kind": "webhook",
+        "next": [
+          "Reset cursor"
+        ]
+      },
+      {
+        "name": "Reset cursor",
+        "kind": "httpRequest",
+        "next": [
+          "Respond"
+        ]
+      },
+      {
+        "name": "Respond",
+        "kind": "respondToWebhook",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-6",
+    "name": "WF-6 Human approval",
+    "nodes": [
+      {
+        "name": "Approval webhook",
+        "kind": "webhook",
+        "next": [
+          "Record decision"
+        ]
+      },
+      {
+        "name": "Record decision",
+        "kind": "httpRequest",
+        "next": [
+          "Respond"
+        ]
+      },
+      {
+        "name": "Respond",
+        "kind": "respondToWebhook",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-7",
+    "name": "WF-7 Disruption recommendation",
+    "nodes": [
+      {
+        "name": "Disruption scenario request",
+        "kind": "webhook",
+        "next": [
+          "Build explainable recommendation"
+        ]
+      },
+      {
+        "name": "Build explainable recommendation",
+        "kind": "httpRequest",
+        "next": [
+          "Respond"
+        ]
+      },
+      {
+        "name": "Respond",
+        "kind": "respondToWebhook",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-8",
+    "name": "WF-8 HIGH-risk queue monitor",
+    "nodes": [
+      {
+        "name": "Every 15 minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Fetch HIGH-risk queue"
+        ]
+      },
+      {
+        "name": "Fetch HIGH-risk queue",
+        "kind": "httpRequest",
+        "next": [
+          "Summarize risk queue"
+        ]
+      },
+      {
+        "name": "Summarize risk queue",
+        "kind": "code",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-9",
+    "name": "WF-9 Daily monitoring snapshot",
+    "nodes": [
+      {
+        "name": "Daily 06:00",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Fetch monitoring summary"
+        ]
+      },
+      {
+        "name": "Fetch monitoring summary",
+        "kind": "httpRequest",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-10",
+    "name": "WF-10 Outcome capture",
+    "nodes": [
+      {
+        "name": "Outcome submission",
+        "kind": "webhook",
+        "next": [
+          "Record outcome"
+        ]
+      },
+      {
+        "name": "Record outcome",
+        "kind": "httpRequest",
+        "next": [
+          "Respond"
+        ]
+      },
+      {
+        "name": "Respond",
+        "kind": "respondToWebhook",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-11",
+    "name": "WF-11 Approval backlog monitor",
+    "nodes": [
+      {
+        "name": "Every 30 minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Escalate overdue reviews"
+        ]
+      },
+      {
+        "name": "Escalate overdue reviews",
+        "kind": "httpRequest",
+        "next": [
+          "Measure approval backlog"
+        ]
+      },
+      {
+        "name": "Measure approval backlog",
+        "kind": "httpRequest",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-12",
+    "name": "WF-12 Automation health monitor",
+    "nodes": [
+      {
+        "name": "Every 10 minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Fetch recent workflow runs"
+        ]
+      },
+      {
+        "name": "Fetch recent workflow runs",
+        "kind": "httpRequest",
+        "next": [
+          "Summarize execution health"
+        ]
+      },
+      {
+        "name": "Summarize execution health",
+        "kind": "code",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-13",
+    "name": "AutoraX Daily Digest (Email)",
+    "nodes": [
+      {
+        "name": "Daily 08:00 Africa/Cairo",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Record digest run started"
+        ]
+      },
+      {
+        "name": "Fetch automation impact",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch order processing status"
+        ]
+      },
+      {
+        "name": "Fetch order processing status",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch recent order details"
+        ]
+      },
+      {
+        "name": "Fetch knowledge health",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch knowledge documents"
+        ]
+      },
+      {
+        "name": "Fetch workflow activity",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch strategy decisions"
+        ]
+      },
+      {
+        "name": "Fetch strategy decisions",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch all risk records"
+        ]
+      },
+      {
+        "name": "Fetch all risk records",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch shipment changes"
+        ]
+      },
+      {
+        "name": "Build daily digest",
+        "kind": "code",
+        "next": [
+          "Send daily digest (Gmail)"
+        ]
+      },
+      {
+        "name": "Send daily digest (Gmail)",
+        "kind": "gmail",
+        "next": [
+          "Record digest run succeeded"
+        ]
+      },
+      {
+        "name": "Record digest run started",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch automation impact"
+        ]
+      },
+      {
+        "name": "Record digest run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      },
+      {
+        "name": "Fetch recent order details",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch knowledge health"
+        ]
+      },
+      {
+        "name": "Fetch knowledge documents",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch workflow activity"
+        ]
+      },
+      {
+        "name": "Fetch shipment changes",
+        "kind": "httpRequest",
+        "next": [
+          "Build daily digest"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "WF-14",
+    "name": "WF-14 Approved strategy planning handoff",
+    "nodes": [
+      {
+        "name": "Approval follow-up webhook",
+        "kind": "webhook",
+        "next": [
+          "Prepare planning handoff"
+        ]
+      },
+      {
+        "name": "Prepare planning handoff",
+        "kind": "code",
+        "next": [
+          "Record planning follow-up"
+        ]
+      },
+      {
+        "name": "Record planning follow-up",
+        "kind": "httpRequest",
+        "next": [
+          "Respond with handoff status"
+        ]
+      },
+      {
+        "name": "Respond with handoff status",
+        "kind": "respondToWebhook",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-15",
+    "name": "WF-15 Website test-case follow-up",
+    "nodes": [
+      {
+        "name": "Website order assessed",
+        "kind": "webhook",
+        "next": [
+          "Prepare order notification"
+        ]
+      },
+      {
+        "name": "Prepare order notification",
+        "kind": "code",
+        "next": [
+          "Record order follow-up started"
+        ]
+      },
+      {
+        "name": "Record order follow-up started",
+        "kind": "httpRequest",
+        "next": [
+          "HIGH delivery risk?"
+        ]
+      },
+      {
+        "name": "HIGH delivery risk?",
+        "kind": "if",
+        "next": [
+          "Ensure one HIGH-risk notification exists",
+          "Record website follow-up outcome"
+        ]
+      },
+      {
+        "name": "Ensure one HIGH-risk notification exists",
+        "kind": "httpRequest",
+        "next": [
+          "Eligible for immediate alert?"
+        ]
+      },
+      {
+        "name": "Eligible for immediate alert?",
+        "kind": "if",
+        "next": [
+          "Wake Telegram delivery workflow",
+          "Record website follow-up outcome"
+        ]
+      },
+      {
+        "name": "Wake Telegram delivery workflow",
+        "kind": "httpRequest",
+        "next": [
+          "Record website follow-up outcome"
+        ]
+      },
+      {
+        "name": "Record website follow-up outcome",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-16",
+    "name": "WF-16 Telegram connection test",
+    "nodes": [
+      {
+        "name": "Run Telegram connection test manually",
+        "kind": "manualTrigger",
+        "next": [
+          "Send Telegram test message"
+        ]
+      },
+      {
+        "name": "Send Telegram test message",
+        "kind": "telegram",
+        "next": [
+          "Record Telegram test succeeded"
+        ]
+      },
+      {
+        "name": "Record Telegram test succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-17",
+    "name": "WF-17 Persistent CSV order processing",
+    "nodes": [
+      {
+        "name": "Process incoming orders",
+        "kind": "webhook",
+        "next": [
+          "Read CSV progress"
+        ]
+      },
+      {
+        "name": "Check CSV every minute",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Read CSV progress"
+        ]
+      },
+      {
+        "name": "Read CSV progress",
+        "kind": "httpRequest",
+        "next": [
+          "Skip completed or active batches",
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Skip completed or active batches",
+        "kind": "code",
+        "next": [
+          "Record order processing started",
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Record order processing started",
+        "kind": "httpRequest",
+        "next": [
+          "Predict and recommend claimed batch",
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Predict and recommend claimed batch",
+        "kind": "httpRequest",
+        "next": [
+          "Record order-batch outcome",
+          "Record batch failure"
+        ]
+      },
+      {
+        "name": "Record order-batch outcome",
+        "kind": "httpRequest",
+        "next": [
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Record batch failure",
+        "kind": "httpRequest",
+        "next": [
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Send Telegram failure alert",
+        "kind": "telegram",
+        "next": [
+          "Mark execution failed"
+        ]
+      },
+      {
+        "name": "Mark execution failed",
+        "kind": "stopAndError",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-18",
+    "name": "WF-18 HIGH-risk Telegram review alerts",
+    "nodes": [
+      {
+        "name": "Check outstanding orders every minute",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Record Telegram sweep started"
+        ]
+      },
+      {
+        "name": "Immediate Telegram dispatch",
+        "kind": "webhook",
+        "next": [
+          "Record Telegram sweep started"
+        ]
+      },
+      {
+        "name": "Record Telegram sweep started",
+        "kind": "httpRequest",
+        "next": [
+          "Queue new alerts and due reminders"
+        ]
+      },
+      {
+        "name": "Queue new alerts and due reminders",
+        "kind": "httpRequest",
+        "next": [
+          "Record Telegram sweep outcome"
+        ]
+      },
+      {
+        "name": "Record Telegram sweep outcome",
+        "kind": "httpRequest",
+        "next": [
+          "Fetch due order alerts"
+        ]
+      },
+      {
+        "name": "Fetch due order alerts",
+        "kind": "httpRequest",
+        "next": [
+          "Create one item per order alert"
+        ]
+      },
+      {
+        "name": "Create one item per order alert",
+        "kind": "code",
+        "next": [
+          "Loop through due order alerts"
+        ]
+      },
+      {
+        "name": "Loop through due order alerts",
+        "kind": "splitInBatches",
+        "next": [
+          "Record Telegram delivery finished",
+          "Respect Telegram send pace"
+        ]
+      },
+      {
+        "name": "Respect Telegram send pace",
+        "kind": "wait",
+        "next": [
+          "Recheck review status and claim alert"
+        ]
+      },
+      {
+        "name": "Recheck review status and claim alert",
+        "kind": "httpRequest",
+        "next": [
+          "Order still needs review?"
+        ]
+      },
+      {
+        "name": "Order still needs review?",
+        "kind": "if",
+        "next": [
+          "Send individual Telegram alert",
+          "Loop through due order alerts"
+        ]
+      },
+      {
+        "name": "Send individual Telegram alert",
+        "kind": "telegram",
+        "next": [
+          "Record provider-confirmed delivery",
+          "Keep failed delivery queued"
+        ]
+      },
+      {
+        "name": "Record provider-confirmed delivery",
+        "kind": "httpRequest",
+        "next": [
+          "Loop through due order alerts"
+        ]
+      },
+      {
+        "name": "Keep failed delivery queued",
+        "kind": "httpRequest",
+        "next": [
+          "Loop through due order alerts"
+        ]
+      },
+      {
+        "name": "Record Telegram delivery finished",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-19",
+    "name": "WF-19 Results archive",
+    "nodes": [
+      {
+        "name": "Daily at 00:10",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Save complete results archive"
+        ]
+      },
+      {
+        "name": "Save results now",
+        "kind": "manualTrigger",
+        "next": [
+          "Save complete results archive"
+        ]
+      },
+      {
+        "name": "Save complete results archive",
+        "kind": "httpRequest",
+        "next": [
+          "Record archive saved"
+        ]
+      },
+      {
+        "name": "Record archive saved",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-20",
+    "name": "WF-20 Review Decisions & Operational RAG Sync",
+    "nodes": [
+      {
+        "name": "Finalized review saved",
+        "kind": "webhook",
+        "next": [
+          "Read synchronization scope"
+        ]
+      },
+      {
+        "name": "Reconcile every 15 minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Read synchronization scope"
+        ]
+      },
+      {
+        "name": "Backfill existing reviews",
+        "kind": "manualTrigger",
+        "next": [
+          "Read synchronization scope"
+        ]
+      },
+      {
+        "name": "Read synchronization scope",
+        "kind": "code",
+        "next": [
+          "Synchronize authoritative review data",
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Synchronize authoritative review data",
+        "kind": "httpRequest",
+        "next": [
+          "More records to backfill?",
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "More records to backfill?",
+        "kind": "if",
+        "next": [
+          "Synchronize authoritative review data",
+          "Send Telegram failure alert"
+        ]
+      },
+      {
+        "name": "Send Telegram failure alert",
+        "kind": "telegram",
+        "next": [
+          "Mark execution failed"
+        ]
+      },
+      {
+        "name": "Mark execution failed",
+        "kind": "stopAndError",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-21",
+    "name": "WF-21 Sandbox fulfillment reconciliation",
+    "nodes": [
+      {
+        "name": "Run sandbox reconciliation",
+        "kind": "manualTrigger",
+        "next": [
+          "Release due sandbox retries"
+        ]
+      },
+      {
+        "name": "Every minute",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Release due sandbox retries"
+        ]
+      },
+      {
+        "name": "Release due sandbox retries",
+        "kind": "httpRequest",
+        "next": [
+          "Read queued sandbox interventions"
+        ]
+      },
+      {
+        "name": "Read queued sandbox interventions",
+        "kind": "httpRequest",
+        "next": [
+          "Acknowledge sandbox intervention"
+        ]
+      },
+      {
+        "name": "Acknowledge sandbox intervention",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-22",
+    "name": "WF-22 Shared fulfillment exposure",
+    "nodes": [
+      {
+        "name": "Inspect shared exposure",
+        "kind": "manualTrigger",
+        "next": [
+          "Read open exposure groups"
+        ]
+      },
+      {
+        "name": "Every fifteen minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Read open exposure groups"
+        ]
+      },
+      {
+        "name": "Read open exposure groups",
+        "kind": "httpRequest",
+        "next": [
+          "Record workflow run succeeded"
+        ]
+      },
+      {
+        "name": "Record workflow run succeeded",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-23",
+    "name": "WF-23 Customer delivery updates",
+    "nodes": [
+      {
+        "name": "Check customer outbox",
+        "kind": "manualTrigger",
+        "next": [
+          "Reserve next update"
+        ]
+      },
+      {
+        "name": "Every minute",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Reserve next update"
+        ]
+      },
+      {
+        "name": "Reserve next update",
+        "kind": "httpRequest",
+        "next": [
+          "Email customer"
+        ]
+      },
+      {
+        "name": "Email customer",
+        "kind": "gmail",
+        "next": [
+          "Record provider acceptance",
+          "Quarantine uncertain email"
+        ]
+      },
+      {
+        "name": "Record provider acceptance",
+        "kind": "httpRequest",
+        "next": []
+      },
+      {
+        "name": "Quarantine uncertain email",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-24",
+    "name": "WF-24 Customer order agent",
+    "nodes": [
+      {
+        "name": "Authenticated agent request",
+        "kind": "webhook",
+        "next": [
+          "Customer order agent"
+        ]
+      },
+      {
+        "name": "Customer order agent",
+        "kind": "agent",
+        "next": []
+      },
+      {
+        "name": "OpenAI chat model",
+        "kind": "lmChatOpenAi",
+        "next": [
+          "Customer order agent"
+        ]
+      },
+      {
+        "name": "Read authorized order evidence",
+        "kind": "httpRequestTool",
+        "next": [
+          "Customer order agent"
+        ]
+      },
+      {
+        "name": "Search published customer policy",
+        "kind": "httpRequestTool",
+        "next": [
+          "Customer order agent"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "WF-25",
+    "name": "WF-25 Order investigation agent",
+    "nodes": [
+      {
+        "name": "Authenticated agent request",
+        "kind": "webhook",
+        "next": [
+          "Order investigation agent"
+        ]
+      },
+      {
+        "name": "Order investigation agent",
+        "kind": "agent",
+        "next": []
+      },
+      {
+        "name": "OpenAI chat model",
+        "kind": "lmChatOpenAi",
+        "next": [
+          "Order investigation agent"
+        ]
+      },
+      {
+        "name": "Read authorized order evidence",
+        "kind": "httpRequestTool",
+        "next": [
+          "Order investigation agent"
+        ]
+      },
+      {
+        "name": "Search local reference policy",
+        "kind": "httpRequestTool",
+        "next": [
+          "Order investigation agent"
+        ]
+      },
+      {
+        "name": "Compare Digital Twin simulations",
+        "kind": "httpRequestTool",
+        "next": [
+          "Order investigation agent"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "WF-26",
+    "name": "WF-26 Source checkpoint synchronization",
+    "nodes": [
+      {
+        "name": "Authenticated source checkpoint",
+        "kind": "webhook",
+        "next": [
+          "Apply source checkpoint"
+        ]
+      },
+      {
+        "name": "Apply source checkpoint",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-27",
+    "name": "WF-27 Scheduled sandbox source synchronization",
+    "nodes": [
+      {
+        "name": "Poll sandbox logistics feed each minute",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Read Authenticated workspace mode"
+        ]
+      },
+      {
+        "name": "Run a sandbox checkpoint now",
+        "kind": "manualTrigger",
+        "next": [
+          "Read Authenticated workspace mode"
+        ]
+      },
+      {
+        "name": "Read Authenticated workspace mode",
+        "kind": "httpRequest",
+        "next": [
+          "Require local workspace and loopback feed"
+        ]
+      },
+      {
+        "name": "Require local workspace and loopback feed",
+        "kind": "code",
+        "next": [
+          "Read independent sandbox feed"
+        ]
+      },
+      {
+        "name": "Read independent sandbox feed",
+        "kind": "httpRequest",
+        "next": [
+          "Read tracked orders"
+        ]
+      },
+      {
+        "name": "Read tracked orders",
+        "kind": "httpRequest",
+        "next": [
+          "Select the next released checkpoint"
+        ]
+      },
+      {
+        "name": "Select the next released checkpoint",
+        "kind": "code",
+        "next": [
+          "Apply idempotent source checkpoint"
+        ]
+      },
+      {
+        "name": "Apply idempotent source checkpoint",
+        "kind": "httpRequest",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-28",
+    "name": "WF-28 Checkpoint spreadsheet intake",
+    "nodes": [
+      {
+        "name": "Authenticated spreadsheet upload",
+        "kind": "webhook",
+        "next": [
+          "Validate file format"
+        ]
+      },
+      {
+        "name": "Validate file format",
+        "kind": "code",
+        "next": [
+          "CSV file?"
+        ]
+      },
+      {
+        "name": "CSV file?",
+        "kind": "if",
+        "next": [
+          "Extract CSV checkpoints",
+          "Extract Excel checkpoints"
+        ]
+      },
+      {
+        "name": "Extract CSV checkpoints",
+        "kind": "extractFromFile",
+        "next": [
+          "Normalize checkpoint fields"
+        ]
+      },
+      {
+        "name": "Extract Excel checkpoints",
+        "kind": "extractFromFile",
+        "next": [
+          "Normalize checkpoint fields"
+        ]
+      },
+      {
+        "name": "Normalize checkpoint fields",
+        "kind": "code",
+        "next": [
+          "Submit each checkpoint"
+        ]
+      },
+      {
+        "name": "Submit each checkpoint",
+        "kind": "httpRequest",
+        "next": [
+          "Return per-row outcomes"
+        ]
+      },
+      {
+        "name": "Return per-row outcomes",
+        "kind": "code",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-29",
+    "name": "WF-29 Poll checkpoint Google Sheet",
+    "nodes": [
+      {
+        "name": "Poll intake sheet every five minutes",
+        "kind": "scheduleTrigger",
+        "next": [
+          "Read configured checkpoint sheet"
+        ]
+      },
+      {
+        "name": "Read checkpoint sheet now",
+        "kind": "manualTrigger",
+        "next": [
+          "Read configured checkpoint sheet"
+        ]
+      },
+      {
+        "name": "Read configured checkpoint sheet",
+        "kind": "googleSheets",
+        "next": [
+          "Normalize checkpoint fields"
+        ]
+      },
+      {
+        "name": "Normalize checkpoint fields",
+        "kind": "code",
+        "next": [
+          "Submit each checkpoint"
+        ]
+      },
+      {
+        "name": "Submit each checkpoint",
+        "kind": "httpRequest",
+        "next": [
+          "Return per-row outcomes"
+        ]
+      },
+      {
+        "name": "Return per-row outcomes",
+        "kind": "code",
+        "next": []
+      }
+    ]
+  },
+  {
+    "id": "WF-30",
+    "name": "WF-30 Approved knowledge retrieval",
+    "nodes": [
+      {
+        "name": "Authorized knowledge lookup",
+        "kind": "webhook",
+        "next": [
+          "Select an approved collection"
+        ]
+      },
+      {
+        "name": "Select an approved collection",
+        "kind": "code",
+        "next": [
+          "Retrieve approved evidence"
+        ]
+      },
+      {
+        "name": "Retrieve approved evidence",
+        "kind": "vectorStoreQdrant",
+        "next": []
+      },
+      {
+        "name": "Embed policy query",
+        "kind": "embeddingsOpenAi",
+        "next": [
+          "Retrieve approved evidence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "RAG_autorax",
+    "name": "RAG_autorax",
+    "nodes": [
+      {
+        "name": "Google Drive Trigger",
+        "kind": "googleDriveTrigger",
+        "next": [
+          "Download file",
+          "Log ingestion started"
+        ]
+      },
+      {
+        "name": "Download file",
+        "kind": "googleDrive",
+        "next": [
+          "Validate and classify document"
+        ]
+      },
+      {
+        "name": "Qdrant Vector Store",
+        "kind": "vectorStoreQdrant",
+        "next": [
+          "Remove superseded Qdrant versions"
+        ]
+      },
+      {
+        "name": "Embeddings OpenAI",
+        "kind": "embeddingsOpenAi",
+        "next": [
+          "Qdrant Vector Store",
+          "Qdrant Vector Store1"
+        ]
+      },
+      {
+        "name": "Default Data Loader",
+        "kind": "documentDefaultDataLoader",
+        "next": [
+          "Qdrant Vector Store"
+        ]
+      },
+      {
+        "name": "Webhook",
+        "kind": "webhook",
+        "next": [
+          "AI Agent"
+        ]
+      },
+      {
+        "name": "AI Agent",
+        "kind": "agent",
+        "next": [
+          "Respond to Webhook"
+        ]
+      },
+      {
+        "name": "OpenAI Chat Model",
+        "kind": "lmChatOpenAi",
+        "next": [
+          "AI Agent",
+          "Authorized Knowledge Agent"
+        ]
+      },
+      {
+        "name": "Qdrant Vector Store1",
+        "kind": "vectorStoreQdrant",
+        "next": [
+          "AI Agent",
+          "Authorized Knowledge Agent"
+        ]
+      },
+      {
+        "name": "Respond to Webhook",
+        "kind": "respondToWebhook",
+        "next": []
+      },
+      {
+        "name": "Google Drive file created",
+        "kind": "googleDriveTrigger",
+        "next": [
+          "Download file",
+          "Log ingestion started"
+        ]
+      },
+      {
+        "name": "Validate and classify document",
+        "kind": "code",
+        "next": [
+          "Qdrant Vector Store",
+          "Sync AutoraX Knowledge API"
+        ]
+      },
+      {
+        "name": "Sync AutoraX Knowledge API",
+        "kind": "httpRequest",
+        "next": [
+          "Wait for vector store and API sync"
+        ]
+      },
+      {
+        "name": "Remove superseded Qdrant versions",
+        "kind": "httpRequest",
+        "next": [
+          "Wait for vector store and API sync"
+        ]
+      },
+      {
+        "name": "Log ingestion started",
+        "kind": "httpRequest",
+        "next": []
+      },
+      {
+        "name": "Log ingestion success",
+        "kind": "httpRequest",
+        "next": []
+      },
+      {
+        "name": "Wait for vector store and API sync",
+        "kind": "merge",
+        "next": [
+          "Log ingestion success"
+        ]
+      },
+      {
+        "name": "Authorized Knowledge Webhook",
+        "kind": "webhook",
+        "next": [
+          "Authorized Knowledge Agent"
+        ]
+      },
+      {
+        "name": "Authorized Knowledge Agent",
+        "kind": "agent",
+        "next": [
+          "Respond to Webhook"
+        ]
+      },
+      {
+        "name": "Lookup finalized operational reviews",
+        "kind": "httpRequestTool",
+        "next": [
+          "Authorized Knowledge Agent"
+        ]
+      }
+    ]
+  }
+]

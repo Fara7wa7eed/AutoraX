@@ -1,0 +1,193 @@
+{
+  "name": "WF-29 Poll checkpoint Google Sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "name": "Poll intake sheet every five minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Read checkpoint sheet now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.AUTORAX_CHECKPOINT_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $env.AUTORAX_CHECKPOINT_SHEET_TAB || 'Checkpoints' }}"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        }
+      },
+      "name": "Read configured checkpoint sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        250,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst rows = $input.all();\nif (!rows.length || rows.length > 500) throw Error('Supply 1 to 500 rows.');\nconst required = ['source','external_id','event_id','occurred_at','stage','location'];\nconst optional = ['estimated_delivery','inventory_units','capacity_units','incident_reference'];\nreturn rows.map((item,index)=>{\n  const payload = {};\n  for (const field of [...required,...optional]) {\n    const value = item.json[field];\n    if (value === undefined || value === null || String(value).trim() === '') continue;\n    payload[field] = ['inventory_units','capacity_units'].includes(field) ? Number(value) : String(value).trim();\n  }\n  return {json:{row:index+2,payload}};\n});\n"
+      },
+      "name": "Normalize checkpoint fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/dispatch/source-movements",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}"
+      },
+      "name": "Submit each checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst originals = $('Normalize checkpoint fields').all();\nreturn $input.all().map((item,index)=>({json:{\n  row: originals[index].json.row, external_id: originals[index].json.payload.external_id,\n  http_status:item.json.statusCode, result:item.json.body\n}}));\n"
+      },
+      "name": "Return per-row outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Poll intake sheet every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Read configured checkpoint sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read configured checkpoint sheet": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize checkpoint fields": {
+      "main": [
+        [
+          {
+            "node": "Submit each checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit each checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Return per-row outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read checkpoint sheet now": {
+      "main": [
+        [
+          {
+            "node": "Read configured checkpoint sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler",
+    "timezone": "Africa/Cairo",
+    "saveDataErrorExecution": "none"
+  },
+  "active": false,
+  "meta": {
+    "note": "Bind read-only Google Sheets credentials. Use a bounded Checkpoints tab with ISO timestamps entered as text."
+  }
+}

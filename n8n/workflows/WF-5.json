@@ -1,0 +1,139 @@
+{
+  "name": "WF-5 Replay control",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autorax-replay-reset",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Replay control",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "autorax-replay-reset"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/sim/reset",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "cursor",
+              "value": "={{ $json.body.cursor || 'default' }}"
+            }
+          ]
+        }
+      },
+      "name": "Reset cursor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-5 Replay control\", \"status\": \"succeeded\", \"stage\": \"replay_control_complete\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Replay control": {
+      "main": [
+        [
+          {
+            "node": "Reset cursor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset cursor": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "AutoraX: historical replay; nothing executes against real orders."
+  }
+}

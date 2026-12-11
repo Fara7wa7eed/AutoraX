@@ -1,0 +1,345 @@
+{
+  "model_version": "late_delivery_v1",
+  "evaluated_utc": "2026-10-26T19:10:20+00:00",
+  "note": "frozen model and thresholds; test split used once, nothing tuned on it",
+  "validation": {
+    "overall@0.5": {
+      "n": 30950,
+      "late_rate": 0.5405,
+      "threshold": 0.5,
+      "precision": 0.8146,
+      "recall": 0.5879,
+      "f1": 0.6829,
+      "flagged_rate": 0.3901,
+      "confusion_matrix": {
+        "tn": 11983,
+        "fp": 2238,
+        "fn": 6894,
+        "tp": 9835
+      },
+      "roc_auc": 0.7492,
+      "average_precision": 0.8002
+    },
+    "per_mode@0.5": {
+      "First Class": {
+        "n": 4646,
+        "late_rate": 0.9458,
+        "threshold": 0.5,
+        "precision": 0.9458,
+        "recall": 1.0,
+        "f1": 0.9721,
+        "flagged_rate": 1.0,
+        "confusion_matrix": {
+          "tn": 0,
+          "fp": 252,
+          "fn": 0,
+          "tp": 4394
+        },
+        "roc_auc": 0.5017,
+        "average_precision": 0.9409
+      },
+      "Same Day": {
+        "n": 1623,
+        "late_rate": 0.4701,
+        "threshold": 0.5,
+        "precision": 0.9248,
+        "recall": 1.0,
+        "f1": 0.961,
+        "flagged_rate": 0.5083,
+        "confusion_matrix": {
+          "tn": 798,
+          "fp": 62,
+          "fn": 0,
+          "tp": 763
+        },
+        "roc_auc": 0.9583,
+        "average_precision": 0.8982
+      },
+      "Second Class": {
+        "n": 5889,
+        "late_rate": 0.7472,
+        "threshold": 0.5,
+        "precision": 0.7466,
+        "recall": 0.9966,
+        "f1": 0.8537,
+        "flagged_rate": 0.9973,
+        "confusion_matrix": {
+          "tn": 1,
+          "fp": 1488,
+          "fn": 15,
+          "tp": 4385
+        },
+        "roc_auc": 0.4731,
+        "average_precision": 0.7337
+      },
+      "Standard Class": {
+        "n": 18792,
+        "late_rate": 0.3817,
+        "threshold": 0.5,
+        "precision": 0.4019,
+        "recall": 0.0409,
+        "f1": 0.0742,
+        "flagged_rate": 0.0388,
+        "confusion_matrix": {
+          "tn": 11184,
+          "fp": 436,
+          "fn": 6879,
+          "tp": 293
+        },
+        "roc_auc": 0.5082,
+        "average_precision": 0.3862
+      }
+    },
+    "tiers": {
+      "HIGH": {
+        "rows": 11368,
+        "share": 0.3673,
+        "late_rate": 0.8414
+      },
+      "MEDIUM": {
+        "rows": 18778,
+        "share": 0.6067,
+        "late_rate": 0.3814
+      },
+      "LOW": {
+        "rows": 804,
+        "share": 0.026,
+        "late_rate": 0.0037
+      }
+    },
+    "brier": 0.1924,
+    "brier_base_rate": 0.2484,
+    "reliability": [
+      {
+        "bin": "0.0-0.1",
+        "n": 797,
+        "mean_score": 0.0347,
+        "late_rate": 0.0
+      },
+      {
+        "bin": "0.1-0.2",
+        "n": 98,
+        "mean_score": 0.1731,
+        "late_rate": 0.398
+      },
+      {
+        "bin": "0.2-0.3",
+        "n": 1578,
+        "mean_score": 0.2652,
+        "late_rate": 0.3542
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 12013,
+        "mean_score": 0.3671,
+        "late_rate": 0.3872
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 4391,
+        "mean_score": 0.4331,
+        "late_rate": 0.3744
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 646,
+        "mean_score": 0.5412,
+        "late_rate": 0.4567
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 931,
+        "mean_score": 0.6581,
+        "late_rate": 0.7197
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 3478,
+        "mean_score": 0.7647,
+        "late_rate": 0.757
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 1798,
+        "mean_score": 0.8393,
+        "late_rate": 0.7436
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 5220,
+        "mean_score": 0.9607,
+        "late_rate": 0.9387
+      }
+    ]
+  },
+  "test": {
+    "overall@0.5": {
+      "n": 24368,
+      "late_rate": 0.5511,
+      "threshold": 0.5,
+      "precision": 0.8284,
+      "recall": 0.6169,
+      "f1": 0.7072,
+      "flagged_rate": 0.4104,
+      "confusion_matrix": {
+        "tn": 9222,
+        "fp": 1716,
+        "fn": 5145,
+        "tp": 8285
+      },
+      "roc_auc": 0.764,
+      "average_precision": 0.8191
+    },
+    "per_mode@0.5": {
+      "First Class": {
+        "n": 3703,
+        "late_rate": 0.9468,
+        "threshold": 0.5,
+        "precision": 0.9468,
+        "recall": 0.9997,
+        "f1": 0.9725,
+        "flagged_rate": 0.9997,
+        "confusion_matrix": {
+          "tn": 0,
+          "fp": 197,
+          "fn": 1,
+          "tp": 3505
+        },
+        "roc_auc": 0.4878,
+        "average_precision": 0.9459
+      },
+      "Same Day": {
+        "n": 1392,
+        "late_rate": 0.5323,
+        "threshold": 0.5,
+        "precision": 0.9537,
+        "recall": 1.0,
+        "f1": 0.9763,
+        "flagged_rate": 0.5582,
+        "confusion_matrix": {
+          "tn": 615,
+          "fp": 36,
+          "fn": 0,
+          "tp": 741
+        },
+        "roc_auc": 0.9809,
+        "average_precision": 0.9713
+      },
+      "Second Class": {
+        "n": 4912,
+        "late_rate": 0.775,
+        "threshold": 0.5,
+        "precision": 0.7747,
+        "recall": 0.9979,
+        "f1": 0.8722,
+        "flagged_rate": 0.9984,
+        "confusion_matrix": {
+          "tn": 0,
+          "fp": 1105,
+          "fn": 8,
+          "tp": 3799
+        },
+        "roc_auc": 0.4882,
+        "average_precision": 0.7661
+      },
+      "Standard Class": {
+        "n": 14361,
+        "late_rate": 0.3743,
+        "threshold": 0.5,
+        "precision": 0.3883,
+        "recall": 0.0446,
+        "f1": 0.0801,
+        "flagged_rate": 0.043,
+        "confusion_matrix": {
+          "tn": 8607,
+          "fp": 378,
+          "fn": 5136,
+          "tp": 240
+        },
+        "roc_auc": 0.5061,
+        "average_precision": 0.3789
+      }
+    },
+    "tiers": {
+      "HIGH": {
+        "rows": 9393,
+        "share": 0.3855,
+        "late_rate": 0.8569
+      },
+      "MEDIUM": {
+        "rows": 14351,
+        "share": 0.5889,
+        "late_rate": 0.3745
+      },
+      "LOW": {
+        "rows": 624,
+        "share": 0.0256,
+        "late_rate": 0.0112
+      }
+    },
+    "brier": 0.1855,
+    "brier_base_rate": 0.2474,
+    "reliability": [
+      {
+        "bin": "0.0-0.1",
+        "n": 614,
+        "mean_score": 0.0349,
+        "late_rate": 0.0
+      },
+      {
+        "bin": "0.1-0.2",
+        "n": 33,
+        "mean_score": 0.1701,
+        "late_rate": 0.2727
+      },
+      {
+        "bin": "0.2-0.3",
+        "n": 820,
+        "mean_score": 0.2707,
+        "late_rate": 0.4024
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 9173,
+        "mean_score": 0.3663,
+        "late_rate": 0.3681
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 3727,
+        "mean_score": 0.4296,
+        "late_rate": 0.3834
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 588,
+        "mean_score": 0.5399,
+        "late_rate": 0.4388
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 372,
+        "mean_score": 0.6614,
+        "late_rate": 0.7419
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 3129,
+        "mean_score": 0.7645,
+        "late_rate": 0.7693
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 1557,
+        "mean_score": 0.8318,
+        "late_rate": 0.79
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 4355,
+        "mean_score": 0.9677,
+        "late_rate": 0.9447
+      }
+    ]
+  }
+}

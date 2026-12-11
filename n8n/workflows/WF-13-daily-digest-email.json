@@ -1,0 +1,518 @@
+{
+  "name": "AutoraX Daily Digest (Email)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "name": "Daily 08:00 Africa/Cairo",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "id": "4d17fc0a-9331-4fae-99ee-423cde4f1f55"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/automation/impact?days={{ Number($env.AUTORAX_DAILY_DIGEST_DAYS || 1) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch automation impact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ],
+      "id": "b34264da-291c-4288-9d06-dd630e22371a"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/order-processing/status",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch order processing status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "id": "e945a87d-1890-48d7-8e2f-a94bef8abf9c"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/knowledge/health",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch knowledge health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "id": "a227b2ba-4545-4b25-ac38-688f347db9a6"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows?limit=500",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch workflow activity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "id": "4e5ac3ca-20e5-4703-b6c8-4a4cb36ec484"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/recommendations?status=pending_review&limit=500",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch strategy decisions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ],
+      "id": "f11d485d-64ce-4a45-b145-dca227aed003"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/risk-queue?limit=500&offset=0",
+        "options": {
+          "timeout": 120000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 500 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($response.body.items || []).length < 500 }}",
+              "limitPagesFetched": false
+            }
+          }
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch all risk records",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        300
+      ],
+      "id": "6cfb48c1-39f2-48b4-9882-48d85ab079b5"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const impact = $('Fetch automation impact').first().json;\nconst processing = $('Fetch order processing status').first().json;\nconst knowledge = $('Fetch knowledge health').first().json;\nconst knowledgeList=$('Fetch knowledge documents').first().json.documents||[];\nconst runs = $('Fetch workflow activity').all().map(x => x.json);\nconst decisions = $('Fetch strategy decisions').all().map(x => x.json);\nconst riskPages = $('Fetch all risk records').all().map(x => x.json);\nconst eventPage = $('Fetch recent order details').first().json;\nconst eventRows = eventPage.items || [];\nconst eventsById = Object.fromEntries(eventRows.map(e=>[e.event_id,e]));\nconst recommendationByEvent = Object.fromEntries(decisions.map(r=>[r.event_id,r]));\nconst riskRows = riskPages.flatMap(x => Array.isArray(x.items) ? x.items : []);\nconst escapeHtml = value => String(value ?? 'Unavailable').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst date = new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',dateStyle:'long'}).format(new Date());\nconst stamp = new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'}).format(new Date());\nconst base = String($env.AUTORAX_WEBSITE_URL || '').replace(/\\/$/,'');\nconst className = v => ({real_historical_benchmark:'CSV test order',synthetic_test:'Synthetic test order',operational_input:'Operational shipment'})[v] || 'Order record';\nconst pending = riskRows.filter(r => r.tier==='HIGH' && !['approved','rejected'].includes(r.recommendation_status));\nconst windowDays=Number(impact.period_days||$env.AUTORAX_DAILY_DIGEST_DAYS||1);\nconst sinceMs=Date.now()-windowDays*86400000;\nconst reportRows=riskRows.filter(r=>!r.scored_at||Date.parse(r.scored_at)>=sinceMs);\nconst counts = Object.fromEntries(['LOW','MEDIUM','HIGH'].map(t => [t,reportRows.filter(r=>r.tier===t).length]));\nconst decisionCounts = {approved:riskRows.filter(r=>r.recommendation_status==='approved').length,rejected:riskRows.filter(r=>r.recommendation_status==='rejected').length,pending_review:riskRows.filter(r=>r.recommendation_status==='pending_review'||(r.tier==='HIGH'&&!r.recommendation_status)).length};\nconst strategyCounts=impact.strategies||{};\nconst workflowRows = runs.map(r=>`<tr><td>${escapeHtml(r.workflow)}</td><td>${escapeHtml(r.stage||'—')}</td><td>${escapeHtml(r.status)}</td><td>${escapeHtml(r.started_at||'')}</td></tr>`).join('') || '<tr><td colspan=\"4\">No workflow execution records were returned.</td></tr>';\nconst orderRows = (processing.last_batch?.event_ids||[]).map(id=>{const row=riskRows.find(r=>r.event_id===id);const ev=eventsById[id];const features=ev?.features||{};const title=features.product_name||features.order_name||`Order ${ev?.source_record_id||row?.source_record_id||id}`;const href=base?`${base}/events/${encodeURIComponent(id)}`:'';return `<tr><td>${href?`<a href=\"${escapeHtml(href)}\">${escapeHtml(title)}</a>`:escapeHtml(title)}</td><td>${escapeHtml(ev?.source_record_id||row?.source_record_id||'Unavailable')}</td><td>${escapeHtml(className(row?.data_class))}</td><td>${escapeHtml(row?.tier||'Unavailable')}</td></tr>`;}).join('') || '<tr><td colspan=\"4\">No orders were processed in the most recent batch. The daily report is still being sent.</td></tr>';\nconst highRows = pending.map(r=>{const orderId=r.source_record_id||r.event_id;const ev=eventsById[r.event_id];const features=ev?.features||{};const title=features.product_name||features.order_name||`Order ${orderId}`;const rec=recommendationByEvent[r.event_id];const delivery=features.expected_delivery_date||features.scheduled_delivery_date||features.delivery_date||'Not provided';const reason=rec?.risk_summary||'Risk explanation is unavailable in the current recommendation record.';const actions=((rec?.payload?.recommended_actions||rec?.recommended_actions)||[]).map(a=>a.rationale||a.action).filter(Boolean).join('; ')||'Recommended action is unavailable in the current recommendation record.';const href=base?`${base}/events/${encodeURIComponent(r.event_id)}`:'';return `<tr><td>${href?`<a href=\"${escapeHtml(href)}\">${escapeHtml(title)}</a>`:escapeHtml(title)}</td><td>${escapeHtml([features.order_region||r.order_region,features.order_country].filter(Boolean).join(', ')||r.market||'Not provided')}</td><td>${escapeHtml(delivery)}</td><td style=\"color:#b42318;font-weight:bold\">HIGH</td><td>${escapeHtml(reason)}</td><td>${escapeHtml(actions)}</td><td>${escapeHtml(r.recommendation_status||'Awaiting review')}</td></tr>`;}).join('') || '<tr><td colspan=\"7\">No HIGH-risk orders are awaiting review.</td></tr>';\nconst ships=impact.shipments||{}; const ops=ships.operational_shipments||{}; const replay=ships.historical_replay||{}; const synthetic=ships.synthetic_test||{};\nconst delivered=impact.notifications?.telegram_delivered||{};\nconst automation=impact.automation||{};\nconst decisionLine=`Order reviews: approved ${decisionCounts.approved||0} · rejected ${decisionCounts.rejected||0} · pending ${decisionCounts.pending_review||0}. Digital Twin plans: selected ${strategyCounts.selected??'Unavailable'} · approved ${strategyCounts.approved??'Unavailable'} · rejected ${strategyCounts.rejected??'Unavailable'} · pending ${strategyCounts.pending??'Unavailable'}.`;\nconst knowledgeDocs=Number(knowledge.documents||0); const knowledgeFailures=Number(knowledge.by_status?.failed||0);\nconst knowledgeUpdates=knowledgeList.filter(k=>Date.parse(k.last_modified||'')>=sinceMs);\nconst knowledgeRows=knowledgeUpdates.map(k=>`<tr><td>${escapeHtml(k.document_name)}</td><td>${escapeHtml(k.processing_status)}</td><td>${escapeHtml(k.last_modified)}</td></tr>`).join('')||'<tr><td colspan=\"3\">No knowledge document updates recorded in this reporting window.</td></tr>';\nconst updates = $('Fetch shipment changes').first().json.items;\nconst updateRows = updates.slice(0,100).map(x => '<li>'+[x.reference,x.stage,x.location,x.strategy,x.at].map(escapeHtml).join(' · ')+'</li>').join('');\nconst html=`<!doctype html><html><body style=\"margin:0;background:#f3f6f8;font-family:Arial,sans-serif;color:#17252d\"><main style=\"max-width:900px;margin:24px auto;background:#fff;border:1px solid #dce5e9;border-radius:14px;overflow:hidden\"><header style=\"background:#102a36;color:#fff;padding:26px 30px\"><div style=\"font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9ad6c6\">AutoraX · Operations</div><h1 style=\"margin:8px 0 4px;font-size:25px\">Daily Operations Briefing</h1><div style=\"color:#c5d5da\">${escapeHtml(stamp)} · Africa/Cairo</div></header><section style=\"padding:22px 30px\"><h2>Order updates in the last 24 hours (${updates.length})</h2><p>Latest 100 changes, timestamps in UTC</p><ul>${updateRows}</ul><h2>Executive summary</h2><p>Daily order source: ${Number(processing.total_available||0).toLocaleString()} available, ${Number(processing.processed||0).toLocaleString()} processed, ${Number(processing.remaining||0).toLocaleString()} remaining, ${Number(processing.failed||0).toLocaleString()} failed. Workflow activity and delivery figures below come from recorded system data.</p><h2>Newly processed orders and latest batch</h2><p>Last processing time: ${escapeHtml(processing.last_processing_at||'Not recorded')}. Batch size: ${Number(processing.last_batch?.processed||0)}.</p><table style=\"width:100%;border-collapse:collapse\"><thead><tr><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Order / product</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Order ID</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Record type</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Risk</th></tr></thead><tbody>${orderRows}</tbody></table><p>Risk level counts scored during the reporting window: <span style=\"color:#16803c\">LOW ${counts.LOW.toLocaleString()}</span> · <span style=\"color:#a15c00\">MEDIUM ${counts.MEDIUM.toLocaleString()}</span> · <span style=\"color:#b42318\">HIGH ${counts.HIGH.toLocaleString()}</span>.</p><p>Source distinction: operational shipments ${Number(ops.records||0)} records / ${Number(ops.processed||0)} assessed; CSV test records ${Number(replay.records||0)} / ${Number(replay.processed||0)}; synthetic tests ${Number(synthetic.records||0)} / ${Number(synthetic.processed||0)}. CSV and synthetic test records are not real operational outcomes.</p><h2>HIGH-risk orders awaiting review (${pending.length})</h2><p>Review these orders and their current risk explanation and recommended recovery actions in AutoraX:</p><table style=\"width:100%;border-collapse:collapse\"><thead><tr><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Order</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Destination</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Expected delivery</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Risk</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Risk explanation</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Recommended action</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Review status</th></tr></thead><tbody>${highRows}</tbody></table><p>Risk explanations and suggested actions are available on each order detail page. Strategy approval records a decision; it does not execute a shipment change.</p><h2>Strategy decisions</h2><p>${escapeHtml(decisionLine)}. Decisions are planning records, not completed shipment actions.</p><h2>Automation results</h2><p>${Number(automation.total_recorded||0)} executions recorded · ${Number(automation.succeeded||0)} succeeded · ${Number(automation.failed||0)} failed · success rate ${automation.success_rate_pct==null?'Unavailable':`${automation.success_rate_pct}%`}.</p><table style=\"width:100%;border-collapse:collapse\"><thead><tr><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Workflow</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Stage</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Result</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Started</th></tr></thead><tbody>${workflowRows}</tbody></table><h2>Telegram delivery</h2><p>Provider-confirmed Telegram deliveries: ${Number(delivered.operational_shipments||0)+Number(delivered.historical_replay||0)+Number(delivered.synthetic_test||0)}. Pending or failed notifications are not counted as delivered. Provider-failed notification count is unavailable from the current reporting API; pending and failed messages are not counted as delivered.</p><h2>Knowledge assistant updates</h2><p>${knowledgeDocs} knowledge documents · ${Number(knowledge.active_chunks||0)} active passages · ${knowledgeFailures} processing failures.</p><table style=\"width:100%;border-collapse:collapse\"><thead><tr><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Document</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Status</th><th align=\"left\" style=\"padding:9px;border:1px solid #dce5e9\">Updated</th></tr></thead><tbody>${knowledgeRows}</tbody></table><p style=\"color:#52636b;font-size:12px;border-top:1px solid #dce5e9;padding-top:14px\">Reporting window: ${escapeHtml(impact.period_days||Number($env.AUTORAX_DAILY_DIGEST_DAYS||1))} day(s), ending ${escapeHtml(stamp)}. Business timezone: Africa/Cairo. Performance and delivery impact are only reported where the system records them.</p></section></main></body></html>`;\nconst text=`AutoraX | Daily Operations Briefing — ${date}\\nOrders: ${processing.total_available||0} available; ${processing.processed||0} processed; ${processing.remaining||0} remaining; ${processing.failed||0} failed.\\nLatest batch: ${processing.last_batch?.processed||0} processed. LOW ${counts.LOW}, MEDIUM ${counts.MEDIUM}, HIGH ${counts.HIGH}.\\nHIGH-risk orders awaiting review: ${pending.length}.\\nDecisions: ${decisionLine}.\\nAutomation: ${automation.succeeded||0} succeeded, ${automation.failed||0} failed; success rate ${automation.success_rate_pct==null?'Unavailable':automation.success_rate_pct+'%'}.\\nTelegram provider-confirmed deliveries: ${Number(delivered.operational_shipments||0)+Number(delivered.historical_replay||0)+Number(delivered.synthetic_test||0)}.\\nNo shipment changes are executed by recorded strategy approvals.`;\nreturn [{json:{to:$env.AUTORAX_DAILY_DIGEST_TO,subject:`AutoraX | Daily Operations Briefing — ${date}`,text,html}}];"
+      },
+      "name": "Build daily digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        300
+      ],
+      "id": "e002da8b-7c8d-4927-a019-4d9b2a2754c9"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "name": "Send daily digest (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "cNwkVHIKnkzKW0O8",
+          "name": "Gmail account"
+        }
+      },
+      "position": [
+        1920,
+        300
+      ],
+      "id": "2f0b41a9-4b92-4f1f-a12d-65738b62dd5a"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"AutoraX Daily Digest (Email)\", \"status\": \"running\", \"stage\": \"collecting_digest_data\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Record digest run started",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"AutoraX Daily Digest (Email)\", \"status\": \"succeeded\", \"stage\": \"gmail_sent\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Record digest run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/events?limit=500&offset=0",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch recent order details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        520
+      ],
+      "id": "4e836c39-f529-447a-92a4-05aeb7a74dd4"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_API }}/v1/knowledge/documents",
+        "options": {
+          "timeout": 120000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Fetch knowledge documents",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        520
+      ],
+      "id": "b695f72b-5168-408a-9858-9b1f8e42d877"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTORAX_API }}/v1/dispatch/changes",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Fetch shipment changes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1550,
+        660
+      ]
+    }
+  ],
+  "connections": {
+    "Fetch knowledge health": {
+      "main": [
+        [
+          {
+            "node": "Fetch knowledge documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch workflow activity": {
+      "main": [
+        [
+          {
+            "node": "Fetch strategy decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build daily digest": {
+      "main": [
+        [
+          {
+            "node": "Send daily digest (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record digest run started": {
+      "main": [
+        [
+          {
+            "node": "Fetch automation impact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send daily digest (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Record digest run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 08:00 Africa/Cairo": {
+      "main": [
+        [
+          {
+            "node": "Record digest run started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch automation impact": {
+      "main": [
+        [
+          {
+            "node": "Fetch order processing status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch order processing status": {
+      "main": [
+        [
+          {
+            "node": "Fetch recent order details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch strategy decisions": {
+      "main": [
+        [
+          {
+            "node": "Fetch all risk records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch all risk records": {
+      "main": [
+        [
+          {
+            "node": "Fetch shipment changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch recent order details": {
+      "main": [
+        [
+          {
+            "node": "Fetch knowledge health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch knowledge documents": {
+      "main": [
+        [
+          {
+            "node": "Fetch workflow activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch shipment changes": {
+      "main": [
+        [
+          {
+            "node": "Build daily digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler",
+    "timezone": "Africa/Cairo"
+  },
+  "active": true,
+  "meta": {
+    "note": "Daily 08:00 Africa/Cairo manager briefing. Recipient is configurable through AUTORAX_DAILY_DIGEST_TO; adjust the schedule trigger hour/minute in n8n to change send time. Reporting window is configurable through AUTORAX_DAILY_DIGEST_DAYS. Uses persisted AutoraX records; the risk queue is paginated until exhausted. Report sends when no new orders exist. Approvals are not shipment execution."
+  },
+  "timezone": "Africa/Cairo"
+}

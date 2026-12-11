@@ -1,0 +1,133 @@
+{
+  "name": "WF-6 Human approval",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autorax-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Approval webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "autorax-review"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/recommendations/{{ $json.body.recommendation_id }}/reviews",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"reviewer\": {{ JSON.stringify($json.body.reviewer) }}, \"decision\": {{ JSON.stringify($json.body.decision) }}, \"reason\": {{ JSON.stringify($json.body.reason || null) }} }",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Record decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-6 Human approval\", \"status\": \"succeeded\", \"stage\": \"approval_recorded\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Approval webhook": {
+      "main": [
+        [
+          {
+            "node": "Record decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record decision": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "AutoraX: historical replay; nothing executes against real orders."
+  }
+}

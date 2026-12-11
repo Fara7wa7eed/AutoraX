@@ -1,0 +1,49 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.test-tmp/
+.codex-test-tmp/
+.test-final/
+.test-final2/
+tmp/
+backend/tmp*
+*.db
+.env
+data/real_ml/
+data/pack/
+output/results/
+frontend/dist/
+frontend/node_modules/
+
+# Security and credentials
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets.json
+
+# Dependencies
+node_modules/
+venv/
+
+# Build files and caches
+dist/
+.next/
+*.pyc
+*.log
+coverage/
+*.sqlite
+*.sqlite3
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+
+# Local automation data
+.n8n/
+

@@ -1,0 +1,166 @@
+{
+  "name": "WF-21 Sandbox fulfillment reconciliation",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Run sandbox reconciliation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/recovery/retry-due",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Release due sandbox retries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        110,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTORAX_API }}/v1/recovery/sandbox-pending",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Read queued sandbox interventions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/recovery/handoffs/{{ $json.intervention_id }}/sandbox-ack",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Acknowledge sandbox intervention",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Release due sandbox retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release due sandbox retries": {
+      "main": [
+        [
+          {
+            "node": "Read queued sandbox interventions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read queued sandbox interventions": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge sandbox intervention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sandbox reconciliation": {
+      "main": [
+        [
+          {
+            "node": "Release due sandbox retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "AutoraX: historical replay; nothing executes against real orders."
+  }
+}

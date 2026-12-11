@@ -1,0 +1,2 @@
+source,external_id,event_id,occurred_at,stage,location,inventory_units
+warehouse,sample-source-01,replace-with-tracked-event,2025-12-10T09:00:00+02:00,Storage in,Sandbox receiving dock,12

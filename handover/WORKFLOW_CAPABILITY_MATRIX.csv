@@ -1,0 +1,23 @@
+﻿Brief ID,Capability,Existing implementation,Status and residual checks
+WF-24,Unified Operational Order Intake,"WF-3, WF-17, WF-28, WF-29",File and Sheets paths exist; provider and complete intake coverage pending
+WF-25,Confirmed Late Order Detection,WF-18; dispatch priority API,Overdue input uses original commitment; exact scheduled runtime pending
+WF-26,Dynamic Priority Routing,WF-18; dispatch priority API,Operational priority implemented; live alert delivery pending
+WF-27,Factory Synchronization,"WF-26, WF-27",Shared checkpoint sync; live factory integration pending
+WF-28,Warehouse Inbound and Outbound Synchronization,"WF-26, WF-27, WF-28, WF-29",Shared checkpoint sync; live warehouse integration pending
+WF-29,Carrier Synchronization,"WF-26, WF-27",Shared checkpoint sync and sandbox; live carrier integration pending
+WF-30,Market and Delivery Synchronization,"WF-26, WF-27",Shared checkpoint sync; live market integration pending
+WF-31,AI Root-Cause Investigator,WF-25,Native agent export; live model verification pending
+WF-32,AI Recovery Strategy Advisor,"WF-7, WF-25",Recommendation and investigation paths; live AI strategy lifecycle pending
+WF-33,Digital Twin Strategy Evaluation,Digital Twin API and UI,Simulation comparisons available; n8n handoff acceptance pending
+WF-34,Human Approval Orchestrator,"WF-6, WF-11, WF-20",Approval and review sync exist; full runtime acceptance pending
+WF-35,Approved Strategy Execution,"WF-14, WF-21",Planning and sandbox reconciliation; external execution pending
+WF-36,Customer Tracking AI Agent,WF-24,Native agent export; live model verification pending
+WF-37,Operator AI Copilot,WF-25,Native agent export and dedicated UI; live model verification pending
+WF-38,Customer Change Notification Dispatcher,WF-23,Dispatch and reconciliation path; live Gmail pending
+WF-39,Predictive Delay and ETA Monitoring,"WF-8, WF-9",Risk and monitoring paths; complete ETA schedule verification pending
+WF-40,Cascading Disruption Response,WF-22; Incident Center,Exposure and incident interfaces; full response verification pending
+WF-41,Customer Support Escalation,Customer support API,Ticket submission exists; n8n escalation acceptance pending
+WF-42,Recovery Outcome Verification,"WF-10, WF-21",Outcome and sandbox receipts; external fulfillment acceptance pending
+WF-43,Resolved Case Knowledge Ingestion,"WF-4, WF-20, WF-30",Knowledge indexing and retrieval routes; Qdrant lifecycle pending
+WF-44,SLA and Approval Deadline Monitoring,"WF-11, WF-20",Approval backlog and review sync; exact schedules pending
+WF-45,Self-Healing Automation,"WF-2, WF-12, WF-17, WF-21, WF-23","Error routing, health and recovery surfaces; failure replay audit pending"

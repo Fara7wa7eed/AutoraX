@@ -1,0 +1,9 @@
+edge_id,from_node_id,to_node_id,edge_type,product_id,route_id,is_primary_path,source_type
+e:r:p:P1,S1,F1,supplier_to_factory,P1,r:p:P1,1,s
+e:r:a:P1,ALT1,F1,supplier_to_factory,P1,r:a:P1,1,s
+e:r:i:P1,F1,W1,factory_to_warehouse,P1,r:i:P1,1,s
+e:r:p:P2,S2,F1,supplier_to_factory,P2,r:p:P2,1,s
+e:r:a:P2,ALT2,F1,supplier_to_factory,P2,r:a:P2,1,s
+e:r:i:P2,F1,W2,factory_to_warehouse,P2,r:i:P2,1,s
+e:r:wm:W1,W1,M1,warehouse_to_market,,r:wm:W1,1,s
+e:r:wm:W2,W2,M1,warehouse_to_market,,r:wm:W2,1,s

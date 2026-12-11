@@ -1,0 +1,11 @@
+cost_record_id,cost_type,entity_id,amount_assumed,currency,cost_unit,source_type,random_seed,product_id
+c,unit_purchase,S1|P1,10,USD,u,s,1,P1
+c,unit_purchase,ALT1|P1,12,USD,u,s,1,P1
+c,holding_cost_per_unit_day,P1,0.05,USD,u,s,1,P1
+c,shortage_penalty_per_unit,P1,15,USD,u,s,1,P1
+c,switching_cost_per_order,P1,20,USD,u,s,1,P1
+c,unit_purchase,S2|P2,10,USD,u,s,1,P2
+c,unit_purchase,ALT2|P2,12,USD,u,s,1,P2
+c,holding_cost_per_unit_day,P2,0.05,USD,u,s,1,P2
+c,shortage_penalty_per_unit,P2,15,USD,u,s,1,P2
+c,switching_cost_per_order,P2,20,USD,u,s,1,P2

@@ -1,0 +1,208 @@
+﻿Export,Workflow,Node,Type,Version,Outgoing targets,Review
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Process incoming orders,n8n-nodes-base.webhook,2,Read CSV progress,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Check CSV every minute,n8n-nodes-base.scheduleTrigger,1.2,Read CSV progress,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Read CSV progress,n8n-nodes-base.httpRequest,4.2,Skip completed or active batches | Send Telegram failure alert,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Skip completed or active batches,n8n-nodes-base.code,2,Record order processing started | Send Telegram failure alert,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Record order processing started,n8n-nodes-base.httpRequest,4.2,Predict and recommend claimed batch | Send Telegram failure alert,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Predict and recommend claimed batch,n8n-nodes-base.httpRequest,4.2,Record order-batch outcome | Record batch failure,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Record order-batch outcome,n8n-nodes-base.httpRequest,4.2,Send Telegram failure alert,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Record batch failure,n8n-nodes-base.httpRequest,4.2,Send Telegram failure alert,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Send Telegram failure alert,n8n-nodes-base.telegram,1.2,Mark execution failed,References checked
+n8n\cloud\WF-17.json,WF-17 Persistent CSV order processing,Mark execution failed,n8n-nodes-base.stopAndError,1,,References checked
+n8n\cloud\WF-19.json,WF-19 Results archive,Daily at 00:10,n8n-nodes-base.scheduleTrigger,1.2,Save complete results archive,References checked
+n8n\cloud\WF-19.json,WF-19 Results archive,Save results now,n8n-nodes-base.manualTrigger,1,Save complete results archive,References checked
+n8n\cloud\WF-19.json,WF-19 Results archive,Save complete results archive,n8n-nodes-base.httpRequest,4.2,Record archive saved,References checked
+n8n\cloud\WF-19.json,WF-19 Results archive,Record archive saved,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Google Drive Trigger,n8n-nodes-base.googleDriveTrigger,1,Download file | Log ingestion started,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Download file,n8n-nodes-base.googleDrive,3,Validate and classify document,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Qdrant Vector Store,@n8n/n8n-nodes-langchain.vectorStoreQdrant,1.3,Remove superseded Qdrant versions,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Embeddings OpenAI,@n8n/n8n-nodes-langchain.embeddingsOpenAi,1.2,Qdrant Vector Store | Qdrant Vector Store1,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Default Data Loader,@n8n/n8n-nodes-langchain.documentDefaultDataLoader,1.1,Qdrant Vector Store,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Webhook,n8n-nodes-base.webhook,2.2,AI Agent,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,AI Agent,@n8n/n8n-nodes-langchain.agent,3.1,Respond to Webhook,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,OpenAI Chat Model,@n8n/n8n-nodes-langchain.lmChatOpenAi,1.3,AI Agent | Authorized Knowledge Agent,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Qdrant Vector Store1,@n8n/n8n-nodes-langchain.vectorStoreQdrant,1.3,AI Agent | Authorized Knowledge Agent,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Respond to Webhook,n8n-nodes-base.respondToWebhook,1.5,,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Google Drive file created,n8n-nodes-base.googleDriveTrigger,1,Download file | Log ingestion started,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Validate and classify document,n8n-nodes-base.code,2,Qdrant Vector Store | Sync AutoraX Knowledge API,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Sync AutoraX Knowledge API,n8n-nodes-base.httpRequest,4.2,Wait for vector store and API sync,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Remove superseded Qdrant versions,n8n-nodes-base.httpRequest,4.2,Wait for vector store and API sync,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Log ingestion started,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Log ingestion success,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Wait for vector store and API sync,n8n-nodes-base.merge,3,Log ingestion success,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Authorized Knowledge Webhook,n8n-nodes-base.webhook,2.2,Authorized Knowledge Agent,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Authorized Knowledge Agent,@n8n/n8n-nodes-langchain.agent,3.1,Respond to Webhook,References checked
+n8n\workflows\RAG_autorax.json,RAG_autorax,Lookup finalized operational reviews,n8n-nodes-base.httpRequestTool,4.2,Authorized Knowledge Agent,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,Every 5 minutes,n8n-nodes-base.scheduleTrigger,1.2,Use only in legacy replay mode,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,Use only in legacy replay mode,n8n-nodes-base.code,2,Record replay run started,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,Record replay run started,n8n-nodes-base.httpRequest,4.2,Run historical replay batch,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,Run historical replay batch,n8n-nodes-base.httpRequest,4.2,New high-risk alerts?,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,New high-risk alerts?,n8n-nodes-base.if,2,Start individual Telegram delivery | Record replay run succeeded,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,Start individual Telegram delivery,n8n-nodes-base.httpRequest,4.2,Record replay run succeeded,References checked
+n8n\workflows\WF-1.json,WF-1 Replay pipeline,Record replay run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-10.json,WF-10 Outcome capture,Outcome submission,n8n-nodes-base.webhook,2,Record outcome,References checked
+n8n\workflows\WF-10.json,WF-10 Outcome capture,Record outcome,n8n-nodes-base.httpRequest,4.2,Respond,References checked
+n8n\workflows\WF-10.json,WF-10 Outcome capture,Respond,n8n-nodes-base.respondToWebhook,1.1,Record workflow run succeeded,References checked
+n8n\workflows\WF-10.json,WF-10 Outcome capture,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-11.json,WF-11 Approval backlog monitor,Every 30 minutes,n8n-nodes-base.scheduleTrigger,1.2,Escalate overdue reviews,References checked
+n8n\workflows\WF-11.json,WF-11 Approval backlog monitor,Escalate overdue reviews,n8n-nodes-base.httpRequest,4.2,Measure approval backlog,References checked
+n8n\workflows\WF-11.json,WF-11 Approval backlog monitor,Measure approval backlog,n8n-nodes-base.httpRequest,4.2,Record workflow run succeeded,References checked
+n8n\workflows\WF-11.json,WF-11 Approval backlog monitor,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-12.json,WF-12 Automation health monitor,Every 10 minutes,n8n-nodes-base.scheduleTrigger,1.2,Fetch recent workflow runs,References checked
+n8n\workflows\WF-12.json,WF-12 Automation health monitor,Fetch recent workflow runs,n8n-nodes-base.httpRequest,4.2,Summarize execution health,References checked
+n8n\workflows\WF-12.json,WF-12 Automation health monitor,Summarize execution health,n8n-nodes-base.code,2,Record workflow run succeeded,References checked
+n8n\workflows\WF-12.json,WF-12 Automation health monitor,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Daily 08:00 Africa/Cairo,n8n-nodes-base.scheduleTrigger,1.2,Record digest run started,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch automation impact,n8n-nodes-base.httpRequest,4.2,Fetch order processing status,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch order processing status,n8n-nodes-base.httpRequest,4.2,Fetch recent order details,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch knowledge health,n8n-nodes-base.httpRequest,4.2,Fetch knowledge documents,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch workflow activity,n8n-nodes-base.httpRequest,4.2,Fetch strategy decisions,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch strategy decisions,n8n-nodes-base.httpRequest,4.2,Fetch all risk records,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch all risk records,n8n-nodes-base.httpRequest,4.2,Fetch shipment changes,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Build daily digest,n8n-nodes-base.code,2,Send daily digest (Gmail),References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Send daily digest (Gmail),n8n-nodes-base.gmail,2.1,Record digest run succeeded,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Record digest run started,n8n-nodes-base.httpRequest,4.2,Fetch automation impact,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Record digest run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch recent order details,n8n-nodes-base.httpRequest,4.2,Fetch knowledge health,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch knowledge documents,n8n-nodes-base.httpRequest,4.2,Fetch workflow activity,References checked
+n8n\workflows\WF-13-daily-digest-email.json,AutoraX Daily Digest (Email),Fetch shipment changes,n8n-nodes-base.httpRequest,4.2,Build daily digest,References checked
+n8n\workflows\WF-14.json,WF-14 Approved strategy planning handoff,Approval follow-up webhook,n8n-nodes-base.webhook,2,Prepare planning handoff,References checked
+n8n\workflows\WF-14.json,WF-14 Approved strategy planning handoff,Prepare planning handoff,n8n-nodes-base.code,2,Record planning follow-up,References checked
+n8n\workflows\WF-14.json,WF-14 Approved strategy planning handoff,Record planning follow-up,n8n-nodes-base.httpRequest,4.2,Respond with handoff status,References checked
+n8n\workflows\WF-14.json,WF-14 Approved strategy planning handoff,Respond with handoff status,n8n-nodes-base.respondToWebhook,1.1,,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Website order assessed,n8n-nodes-base.webhook,2,Prepare order notification,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Prepare order notification,n8n-nodes-base.code,2,Record order follow-up started,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Record order follow-up started,n8n-nodes-base.httpRequest,4.2,HIGH delivery risk?,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,HIGH delivery risk?,n8n-nodes-base.if,2,Ensure one HIGH-risk notification exists | Record website follow-up outcome,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Ensure one HIGH-risk notification exists,n8n-nodes-base.httpRequest,4.2,Eligible for immediate alert?,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Eligible for immediate alert?,n8n-nodes-base.if,2,Wake Telegram delivery workflow | Record website follow-up outcome,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Wake Telegram delivery workflow,n8n-nodes-base.httpRequest,4.2,Record website follow-up outcome,References checked
+n8n\workflows\WF-15.json,WF-15 Website test-case follow-up,Record website follow-up outcome,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-16.json,WF-16 Telegram connection test,Run Telegram connection test manually,n8n-nodes-base.manualTrigger,1,Send Telegram test message,References checked
+n8n\workflows\WF-16.json,WF-16 Telegram connection test,Send Telegram test message,n8n-nodes-base.telegram,1.2,Record Telegram test succeeded,References checked
+n8n\workflows\WF-16.json,WF-16 Telegram connection test,Record Telegram test succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Process incoming orders,n8n-nodes-base.webhook,2,Read CSV progress,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Check CSV every minute,n8n-nodes-base.scheduleTrigger,1.2,Read CSV progress,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Read CSV progress,n8n-nodes-base.httpRequest,4.2,Skip completed or active batches | Send Telegram failure alert,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Skip completed or active batches,n8n-nodes-base.code,2,Record order processing started | Send Telegram failure alert,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Record order processing started,n8n-nodes-base.httpRequest,4.2,Predict and recommend claimed batch | Send Telegram failure alert,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Predict and recommend claimed batch,n8n-nodes-base.httpRequest,4.2,Record order-batch outcome | Record batch failure,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Record order-batch outcome,n8n-nodes-base.httpRequest,4.2,Send Telegram failure alert,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Record batch failure,n8n-nodes-base.httpRequest,4.2,Send Telegram failure alert,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Send Telegram failure alert,n8n-nodes-base.telegram,1.2,Mark execution failed,References checked
+n8n\workflows\WF-17.json,WF-17 Persistent CSV order processing,Mark execution failed,n8n-nodes-base.stopAndError,1,,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Check outstanding orders every minute,n8n-nodes-base.scheduleTrigger,1.2,Record Telegram sweep started,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Immediate Telegram dispatch,n8n-nodes-base.webhook,2,Record Telegram sweep started,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Record Telegram sweep started,n8n-nodes-base.httpRequest,4.2,Queue new alerts and due reminders,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Queue new alerts and due reminders,n8n-nodes-base.httpRequest,4.2,Record Telegram sweep outcome,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Record Telegram sweep outcome,n8n-nodes-base.httpRequest,4.2,Fetch due order alerts,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Fetch due order alerts,n8n-nodes-base.httpRequest,4.2,Create one item per order alert,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Create one item per order alert,n8n-nodes-base.code,2,Loop through due order alerts,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Loop through due order alerts,n8n-nodes-base.splitInBatches,3,Record Telegram delivery finished | Respect Telegram send pace,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Respect Telegram send pace,n8n-nodes-base.wait,1.1,Recheck review status and claim alert,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Recheck review status and claim alert,n8n-nodes-base.httpRequest,4.2,Order still needs review?,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Order still needs review?,n8n-nodes-base.if,2,Send individual Telegram alert | Loop through due order alerts,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Send individual Telegram alert,n8n-nodes-base.telegram,1.2,Record provider-confirmed delivery | Keep failed delivery queued,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Record provider-confirmed delivery,n8n-nodes-base.httpRequest,4.2,Loop through due order alerts,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Keep failed delivery queued,n8n-nodes-base.httpRequest,4.2,Loop through due order alerts,References checked
+n8n\workflows\WF-18.json,WF-18 HIGH-risk Telegram review alerts,Record Telegram delivery finished,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-19.json,WF-19 Results archive,Daily at 00:10,n8n-nodes-base.scheduleTrigger,1.2,Save complete results archive,References checked
+n8n\workflows\WF-19.json,WF-19 Results archive,Save results now,n8n-nodes-base.manualTrigger,1,Save complete results archive,References checked
+n8n\workflows\WF-19.json,WF-19 Results archive,Save complete results archive,n8n-nodes-base.httpRequest,4.2,Record archive saved,References checked
+n8n\workflows\WF-19.json,WF-19 Results archive,Record archive saved,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-2.json,WF-2 Error handler,On workflow error,n8n-nodes-base.errorTrigger,1,Log failure,References checked
+n8n\workflows\WF-2.json,WF-2 Error handler,Log failure,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Finalized review saved,n8n-nodes-base.webhook,2,Read synchronization scope,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Reconcile every 15 minutes,n8n-nodes-base.scheduleTrigger,1.2,Read synchronization scope,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Backfill existing reviews,n8n-nodes-base.manualTrigger,1,Read synchronization scope,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Read synchronization scope,n8n-nodes-base.code,2,Synchronize authoritative review data | Send Telegram failure alert,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Synchronize authoritative review data,n8n-nodes-base.httpRequest,4.2,More records to backfill? | Send Telegram failure alert,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,More records to backfill?,n8n-nodes-base.if,2.2,Synchronize authoritative review data | Send Telegram failure alert,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Send Telegram failure alert,n8n-nodes-base.telegram,1.2,Mark execution failed,References checked
+n8n\workflows\WF-20.json,WF-20 Review Decisions & Operational RAG Sync,Mark execution failed,n8n-nodes-base.stopAndError,1,,References checked
+n8n\workflows\WF-21.json,WF-21 Sandbox fulfillment reconciliation,Run sandbox reconciliation,n8n-nodes-base.manualTrigger,1,Release due sandbox retries,References checked
+n8n\workflows\WF-21.json,WF-21 Sandbox fulfillment reconciliation,Every minute,n8n-nodes-base.scheduleTrigger,1.2,Release due sandbox retries,References checked
+n8n\workflows\WF-21.json,WF-21 Sandbox fulfillment reconciliation,Release due sandbox retries,n8n-nodes-base.httpRequest,4.2,Read queued sandbox interventions,References checked
+n8n\workflows\WF-21.json,WF-21 Sandbox fulfillment reconciliation,Read queued sandbox interventions,n8n-nodes-base.httpRequest,4.2,Acknowledge sandbox intervention,References checked
+n8n\workflows\WF-21.json,WF-21 Sandbox fulfillment reconciliation,Acknowledge sandbox intervention,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-22.json,WF-22 Shared fulfillment exposure,Inspect shared exposure,n8n-nodes-base.manualTrigger,1,Read open exposure groups,References checked
+n8n\workflows\WF-22.json,WF-22 Shared fulfillment exposure,Every fifteen minutes,n8n-nodes-base.scheduleTrigger,1.2,Read open exposure groups,References checked
+n8n\workflows\WF-22.json,WF-22 Shared fulfillment exposure,Read open exposure groups,n8n-nodes-base.httpRequest,4.2,Record workflow run succeeded,References checked
+n8n\workflows\WF-22.json,WF-22 Shared fulfillment exposure,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-23.json,WF-23 Customer delivery updates,Check customer outbox,n8n-nodes-base.manualTrigger,1,Reserve next update,References checked
+n8n\workflows\WF-23.json,WF-23 Customer delivery updates,Every minute,n8n-nodes-base.scheduleTrigger,1.2,Reserve next update,References checked
+n8n\workflows\WF-23.json,WF-23 Customer delivery updates,Reserve next update,n8n-nodes-base.httpRequest,4.2,Email customer,References checked
+n8n\workflows\WF-23.json,WF-23 Customer delivery updates,Email customer,n8n-nodes-base.gmail,2.1,Record provider acceptance | Quarantine uncertain email,References checked
+n8n\workflows\WF-23.json,WF-23 Customer delivery updates,Record provider acceptance,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-23.json,WF-23 Customer delivery updates,Quarantine uncertain email,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-24.json,WF-24 Customer order agent,Authenticated agent request,n8n-nodes-base.webhook,2,Customer order agent,References checked
+n8n\workflows\WF-24.json,WF-24 Customer order agent,Customer order agent,@n8n/n8n-nodes-langchain.agent,2.2,,References checked
+n8n\workflows\WF-24.json,WF-24 Customer order agent,OpenAI chat model,@n8n/n8n-nodes-langchain.lmChatOpenAi,1.2,Customer order agent,References checked
+n8n\workflows\WF-24.json,WF-24 Customer order agent,Read authorized order evidence,n8n-nodes-base.httpRequestTool,4.2,Customer order agent,References checked
+n8n\workflows\WF-24.json,WF-24 Customer order agent,Search published customer policy,n8n-nodes-base.httpRequestTool,4.2,Customer order agent,References checked
+n8n\workflows\WF-25.json,WF-25 Order investigation agent,Authenticated agent request,n8n-nodes-base.webhook,2,Order investigation agent,References checked
+n8n\workflows\WF-25.json,WF-25 Order investigation agent,Order investigation agent,@n8n/n8n-nodes-langchain.agent,2.2,,References checked
+n8n\workflows\WF-25.json,WF-25 Order investigation agent,OpenAI chat model,@n8n/n8n-nodes-langchain.lmChatOpenAi,1.2,Order investigation agent,References checked
+n8n\workflows\WF-25.json,WF-25 Order investigation agent,Read authorized order evidence,n8n-nodes-base.httpRequestTool,4.2,Order investigation agent,References checked
+n8n\workflows\WF-25.json,WF-25 Order investigation agent,Search local reference policy,n8n-nodes-base.httpRequestTool,4.2,Order investigation agent,References checked
+n8n\workflows\WF-25.json,WF-25 Order investigation agent,Compare Digital Twin simulations,n8n-nodes-base.httpRequestTool,4.2,Order investigation agent,References checked
+n8n\workflows\WF-26.json,WF-26 Source checkpoint synchronization,Authenticated source checkpoint,n8n-nodes-base.webhook,2,Apply source checkpoint,References checked
+n8n\workflows\WF-26.json,WF-26 Source checkpoint synchronization,Apply source checkpoint,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Poll sandbox logistics feed each minute,n8n-nodes-base.scheduleTrigger,1.2,Read Authenticated workspace mode,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Run a sandbox checkpoint now,n8n-nodes-base.manualTrigger,1,Read Authenticated workspace mode,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Read Authenticated workspace mode,n8n-nodes-base.httpRequest,4.2,Require local workspace and loopback feed,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Require local workspace and loopback feed,n8n-nodes-base.code,2,Read independent sandbox feed,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Read independent sandbox feed,n8n-nodes-base.httpRequest,4.2,Read tracked orders,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Read tracked orders,n8n-nodes-base.httpRequest,4.2,Select the next released checkpoint,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Select the next released checkpoint,n8n-nodes-base.code,2,Apply idempotent source checkpoint,References checked
+n8n\workflows\WF-27.json,WF-27 Scheduled sandbox source synchronization,Apply idempotent source checkpoint,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Authenticated spreadsheet upload,n8n-nodes-base.webhook,1,Validate file format,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Validate file format,n8n-nodes-base.code,2,CSV file?,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,CSV file?,n8n-nodes-base.if,2.2,Extract CSV checkpoints | Extract Excel checkpoints,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Extract CSV checkpoints,n8n-nodes-base.extractFromFile,1.1,Normalize checkpoint fields,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Extract Excel checkpoints,n8n-nodes-base.extractFromFile,1.1,Normalize checkpoint fields,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Normalize checkpoint fields,n8n-nodes-base.code,2,Submit each checkpoint,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Submit each checkpoint,n8n-nodes-base.httpRequest,4.2,Return per-row outcomes,References checked
+n8n\workflows\WF-28.json,WF-28 Checkpoint spreadsheet intake,Return per-row outcomes,n8n-nodes-base.code,2,,References checked
+n8n\workflows\WF-29.json,WF-29 Poll checkpoint Google Sheet,Poll intake sheet every five minutes,n8n-nodes-base.scheduleTrigger,1.2,Read configured checkpoint sheet,References checked
+n8n\workflows\WF-29.json,WF-29 Poll checkpoint Google Sheet,Read checkpoint sheet now,n8n-nodes-base.manualTrigger,1,Read configured checkpoint sheet,References checked
+n8n\workflows\WF-29.json,WF-29 Poll checkpoint Google Sheet,Read configured checkpoint sheet,n8n-nodes-base.googleSheets,4.7,Normalize checkpoint fields,References checked
+n8n\workflows\WF-29.json,WF-29 Poll checkpoint Google Sheet,Normalize checkpoint fields,n8n-nodes-base.code,2,Submit each checkpoint,References checked
+n8n\workflows\WF-29.json,WF-29 Poll checkpoint Google Sheet,Submit each checkpoint,n8n-nodes-base.httpRequest,4.2,Return per-row outcomes,References checked
+n8n\workflows\WF-29.json,WF-29 Poll checkpoint Google Sheet,Return per-row outcomes,n8n-nodes-base.code,2,,References checked
+n8n\workflows\WF-3.json,WF-3 Event ingest,Event webhook,n8n-nodes-base.webhook,2,Ingest event,References checked
+n8n\workflows\WF-3.json,WF-3 Event ingest,Ingest event,n8n-nodes-base.httpRequest,4.2,Respond,References checked
+n8n\workflows\WF-3.json,WF-3 Event ingest,Respond,n8n-nodes-base.respondToWebhook,1.1,Record workflow run succeeded,References checked
+n8n\workflows\WF-3.json,WF-3 Event ingest,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-30.json,WF-30 Approved knowledge retrieval,Authorized knowledge lookup,n8n-nodes-base.webhook,2,Select an approved collection,References checked
+n8n\workflows\WF-30.json,WF-30 Approved knowledge retrieval,Select an approved collection,n8n-nodes-base.code,2,Retrieve approved evidence,References checked
+n8n\workflows\WF-30.json,WF-30 Approved knowledge retrieval,Retrieve approved evidence,@n8n/n8n-nodes-langchain.vectorStoreQdrant,1.3,,References checked
+n8n\workflows\WF-30.json,WF-30 Approved knowledge retrieval,Embed policy query,@n8n/n8n-nodes-langchain.embeddingsOpenAi,1.2,Retrieve approved evidence,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Daily 02:00,n8n-nodes-base.scheduleTrigger,1.2,Reindex policy,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Reindex policy,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Google Drive file created,n8n-nodes-base.googleDriveTrigger,1,Log ingestion started | Download File,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Google Drive file updated,n8n-nodes-base.googleDriveTrigger,1,Log ingestion started | Download File,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Log ingestion started,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Download File,n8n-nodes-base.googleDrive,3,Validate supported file and label,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Validate supported file and label,n8n-nodes-base.code,2,Download and index document,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Download and index document,n8n-nodes-base.httpRequest,4.2,Log ingestion success,References checked
+n8n\workflows\WF-4.json,WF-4 Knowledge ingestion and policy reindex,Log ingestion success,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-5.json,WF-5 Replay control,Replay control,n8n-nodes-base.webhook,2,Reset cursor,References checked
+n8n\workflows\WF-5.json,WF-5 Replay control,Reset cursor,n8n-nodes-base.httpRequest,4.2,Respond,References checked
+n8n\workflows\WF-5.json,WF-5 Replay control,Respond,n8n-nodes-base.respondToWebhook,1.1,Record workflow run succeeded,References checked
+n8n\workflows\WF-5.json,WF-5 Replay control,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-6.json,WF-6 Human approval,Approval webhook,n8n-nodes-base.webhook,2,Record decision,References checked
+n8n\workflows\WF-6.json,WF-6 Human approval,Record decision,n8n-nodes-base.httpRequest,4.2,Respond,References checked
+n8n\workflows\WF-6.json,WF-6 Human approval,Respond,n8n-nodes-base.respondToWebhook,1.1,Record workflow run succeeded,References checked
+n8n\workflows\WF-6.json,WF-6 Human approval,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-7.json,WF-7 Disruption recommendation,Disruption scenario request,n8n-nodes-base.webhook,2,Build explainable recommendation,References checked
+n8n\workflows\WF-7.json,WF-7 Disruption recommendation,Build explainable recommendation,n8n-nodes-base.httpRequest,4.2,Respond,References checked
+n8n\workflows\WF-7.json,WF-7 Disruption recommendation,Respond,n8n-nodes-base.respondToWebhook,1.1,Record workflow run succeeded,References checked
+n8n\workflows\WF-7.json,WF-7 Disruption recommendation,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-8.json,WF-8 HIGH-risk queue monitor,Every 15 minutes,n8n-nodes-base.scheduleTrigger,1.2,Fetch HIGH-risk queue,References checked
+n8n\workflows\WF-8.json,WF-8 HIGH-risk queue monitor,Fetch HIGH-risk queue,n8n-nodes-base.httpRequest,4.2,Summarize risk queue,References checked
+n8n\workflows\WF-8.json,WF-8 HIGH-risk queue monitor,Summarize risk queue,n8n-nodes-base.code,2,Record workflow run succeeded,References checked
+n8n\workflows\WF-8.json,WF-8 HIGH-risk queue monitor,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked
+n8n\workflows\WF-9.json,WF-9 Daily monitoring snapshot,Daily 06:00,n8n-nodes-base.scheduleTrigger,1.2,Fetch monitoring summary,References checked
+n8n\workflows\WF-9.json,WF-9 Daily monitoring snapshot,Fetch monitoring summary,n8n-nodes-base.httpRequest,4.2,Record workflow run succeeded,References checked
+n8n\workflows\WF-9.json,WF-9 Daily monitoring snapshot,Record workflow run succeeded,n8n-nodes-base.httpRequest,4.2,,References checked

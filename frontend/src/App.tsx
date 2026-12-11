@@ -1,0 +1,119 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import { NavLink, Route, Routes } from "react-router-dom";
+import type { ModelInfo } from "./api/client";
+import { BrandMark, Icon } from "./components";
+import { useApi } from "./hooks";
+import AdministrationPage from "./pages/Administration";
+import Actions from "./pages/Actions";
+import EventDetailPage from "./pages/EventDetail";
+import Health from "./pages/Health";
+import Knowledge from "./pages/Knowledge";
+import Overview from "./pages/Overview";
+import Landing from "./pages/Landing";
+import RiskQueue from "./pages/RiskQueue";
+import Scenarios from "./pages/Scenarios";
+import Workflows from "./pages/Workflows";
+
+const ModelCtx = createContext<ModelInfo | null>(null);
+export const useModel = () => useContext(ModelCtx);
+
+type Theme = "system" | "light" | "dark";
+function useTheme(): [Theme, (t: Theme) => void] {
+  const [theme, setTheme] = useState<Theme>(() => {
+    try { return (localStorage.getItem("autorax-theme") as Theme) || "system"; } catch { return "system"; }
+  });
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
+    try { localStorage.setItem("autorax-theme", theme); } catch { /* storage blocked: theme still applies */ }
+  }, [theme]);
+  return [theme, setTheme];
+}
+
+import { Operator } from "./pages/Tracking";
+import Customer from "./pages/CustomerPortal";
+import OrderIntake from "./pages/Pilot";
+
+export default function App() {
+  if (window.location.pathname === "/welcome") return <Landing/>;
+  if (window.location.pathname === "/track") return <Customer/>;
+  return <Workspace/>;
+}
+
+function Workspace() {
+  const models = useApi<ModelInfo[]>("/v1/models");
+  const ready = useApi<{ status: string; database: string }>("/ready", 30_000);
+  const pending = useApi<{ pending_approvals: number }>("/v1/approval-backlog", 15_000);
+  const [theme, setTheme] = useTheme();
+  const model = models.data?.[0] ?? null;
+  const nPending = pending.data?.pending_approvals ?? 0;
+
+  const nav = (to: string, label: string, icon: JSX.Element, count?: number) => (
+    <NavLink to={to} end={to === "/"}>{icon}{label}{count ? <span className="count">{count}</span> : null}</NavLink>
+  );
+
+  return (
+    <ModelCtx.Provider value={model}>
+      <div className="shell">
+        <aside className="rail">
+          <div className="brand">
+            <BrandMark />
+            <div><div className="brand-name">AutoraX</div><div className="brand-sub">Logistics workspace</div></div>
+          </div>
+          <nav className="nav" aria-label="Main navigation">
+            {nav("/", "Overview", Icon.overview)}
+            {nav("/orders", "All Orders", Icon.queue)}
+            {nav("/import", "Import orders", Icon.queue)}
+            {nav("/queue", "Risk Queue", Icon.queue)}
+            {nav("/actions", "Recovery Center", Icon.actions, nPending)}
+            {nav("/scenarios", "Digital Twin", Icon.scenarios)}
+            {nav("/workflows", "Automation", Icon.workflows)}
+            {nav("/model-health", "Reports", Icon.health)}
+            {nav("/knowledge", "Knowledge", Icon.knowledge)}
+            {nav("/priority", "Priority Center", Icon.queue)}
+            {nav("/supply-chain", "Supply Chain", Icon.queue)}
+            {nav("/copilot", "AI Copilot", Icon.knowledge)}
+            {nav("/incidents", "Incident Center", Icon.actions)}
+            {nav("/communications", "Communications", Icon.workflows)}
+            {nav("/administration", "Administration", Icon.actions)}
+            <a href="/welcome">{Icon.overview}Product home</a>
+          </nav>
+          <div className="rail-foot">
+            <div className="sysrow"><span>Service</span>
+              <b><span className={`dot ${ready.error ? "bad" : ready.data ? "ok" : ""}`} />{ready.error ? "Unavailable" : ready.data ? "Connected" : "Checking…"}</b></div>
+            <div className="theme-switch" role="group" aria-label="Theme">
+              {(["system", "light", "dark"] as Theme[]).map((t) => (
+                <button key={t} aria-pressed={theme === t} onClick={() => setTheme(t)}>{t[0].toUpperCase() + t.slice(1)}</button>
+              ))}
+            </div>
+          </div>
+        </aside>
+        <div className="main">
+          <main className="page">
+            <Routes>
+              <Route path="/" element={<Overview />} />
+              <Route path="/orders" element={<Operator key="orders" view="orders"/>}/>
+              <Route path="/operator" element={<Operator/>}/>
+              <Route path="/priority" element={<Operator key="priority" view="priority"/>}/>
+              <Route path="/supply-chain" element={<Operator key="supply" view="supply"/>}/>
+              <Route path="/copilot" element={<Operator key="copilot" view="copilot"/>}/>
+              <Route path="/communications" element={<Operator key="communications" view="communications"/>}/>
+              <Route path="/incidents" element={<AdministrationPage key="incidents" incidents/>}/>
+              <Route path="/import" element={<OrderIntake/>}/>
+              <Route path="/queue" element={<RiskQueue />} />
+              <Route path="/events/:id" element={<EventDetailPage />} />
+              <Route path="/actions" element={<Actions onChange={pending.reload} />} />
+              <Route path="/administration" element={<AdministrationPage />} />
+              <Route path="/knowledge" element={<Knowledge />} />
+              <Route path="/scenarios" element={<Scenarios />} />
+              <Route path="/workflows" element={<Workflows />} />
+              <Route path="/model-health" element={<Health />} />
+              <Route path="*" element={<div className="state empty"><b>Page not found</b>Use the menu on the left.</div>} />
+            </Routes>
+          </main>
+        </div>
+      </div>
+    </ModelCtx.Provider>
+  );
+}
+

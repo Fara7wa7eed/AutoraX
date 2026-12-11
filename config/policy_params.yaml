@@ -1,0 +1,14 @@
+# DEMO VALUES for the [bracketed] parameters of the Late-Delivery Policy v1.0 (section 11).
+# Not approved by the team; every output that uses them must say they are demo values.
+policy_version: "1.0"
+demo_values: true
+review_hours:
+  medium_X: 4        # section 5, MEDIUM review limit
+  high_Y: 1          # section 5, HIGH review limit
+  follow_up_Z: 24    # LD-7 recheck
+approval_amounts_usd:
+  supervisor_extra_cost_above: 25     # section 6, mode upgrade / re-source
+  remedy_supervisor_up_to: 20         # section 6, remedy offer
+  remedy_manager_above: 20
+approved_remedy_schedule: []          # LD-6.5: empty = REMEDY_OFFER cannot be proposed with an amount
+mode_speed_order: ["Same Day", "First Class", "Second Class", "Standard Class"]  # fastest first

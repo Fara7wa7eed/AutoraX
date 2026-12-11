@@ -1,0 +1,90 @@
+{
+  "name": "WF-16 Telegram connection test",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Run Telegram connection test manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.AUTORAX_TELEGRAM_CHAT_ID }}",
+        "text": "AutoraX Telegram connection test succeeded. This confirms notification delivery only; no shipment action was performed.",
+        "additionalFields": {}
+      },
+      "name": "Send Telegram test message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        280,
+        300
+      ],
+      "notes": "Assign the existing AutoraX Telegram credential before running this manual smoke test."
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-16 Telegram connection test\", \"status\": \"succeeded\", \"stage\": \"message_delivered\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true
+      },
+      "name": "Record Telegram test succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run Telegram connection test manually": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram test message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram test message": {
+      "main": [
+        [
+          {
+            "node": "Record Telegram test succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "Manual one-message connectivity check. It has no schedule and is inactive until explicitly run or activated."
+  }
+}

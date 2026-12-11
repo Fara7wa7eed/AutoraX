@@ -1,0 +1,298 @@
+{
+  "name": "WF-15 Website test-case follow-up",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autorax-operational-submission",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Website order assessed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "autorax-operational-submission"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst x = $json.body || $json;\nif (!x.event_id || x.data_class !== 'operational_input') throw new Error('Expected a persisted operational-input order');\nreturn {json: {event_id: x.event_id, tier: x.tier, review_state: x.review_state,\n  telegram_alert_queued: Boolean(x.telegram_alert_queued), execution_id: `n8n:${$execution.id}`}};\n"
+      },
+      "name": "Prepare order notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-15 Website test-case follow-up\", \"event_id\": \"{{ $(\"Prepare order notification\").first().json.event_id }}\", \"status\": \"running\", \"stage\": \"website_order_assessed\" }"
+      },
+      "name": "Record order follow-up started",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Prepare order notification\").item.json.tier === \"HIGH\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "HIGH delivery risk?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/alerts/telegram/queue",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({event_id: $(\"Prepare order notification\").item.json.event_id}) }}"
+      },
+      "name": "Ensure one HIGH-risk notification exists",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.eligible }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "Eligible for immediate alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_TELEGRAM_DISPATCH_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({source: 'website_order', event_id: $(\"Prepare order notification\").item.json.event_id}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "name": "Wake Telegram delivery workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1280,
+        180
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Configure AUTORAX_TELEGRAM_DISPATCH_WEBHOOK_URL to WF-18. Provider delivery is recorded only by WF-18 after a successful Telegram response."
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-15 Website test-case follow-up\", \"event_id\": \"{{ $(\"Prepare order notification\").first().json.event_id }}\", \"status\": \"succeeded\", \"stage\": \"{{ $(\"Prepare order notification\").first().json.tier === \"HIGH\" ? \"telegram_dispatch_started\" : \"no_high_risk_alert_needed\" }}\", \"finished_at\": \"{{ $now.toISO() }}\" }"
+      },
+      "name": "Record website follow-up outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Website order assessed": {
+      "main": [
+        [
+          {
+            "node": "Prepare order notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare order notification": {
+      "main": [
+        [
+          {
+            "node": "Record order follow-up started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record order follow-up started": {
+      "main": [
+        [
+          {
+            "node": "HIGH delivery risk?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HIGH delivery risk?": {
+      "main": [
+        [
+          {
+            "node": "Ensure one HIGH-risk notification exists",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record website follow-up outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure one HIGH-risk notification exists": {
+      "main": [
+        [
+          {
+            "node": "Eligible for immediate alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eligible for immediate alert?": {
+      "main": [
+        [
+          {
+            "node": "Wake Telegram delivery workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record website follow-up outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wake Telegram delivery workflow": {
+      "main": [
+        [
+          {
+            "node": "Record website follow-up outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "Website order callback queues an idempotent HIGH-risk Telegram notice and wakes WF-18. It never sends directly or executes shipment changes."
+  }
+}

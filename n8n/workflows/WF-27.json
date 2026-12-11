@@ -1,0 +1,240 @@
+{
+  "name": "WF-27 Scheduled sandbox source synchronization",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Poll sandbox logistics feed each minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Run a sandbox checkpoint now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTORAX_API }}/v1/workspace",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Read Authenticated workspace mode",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "if ($json.mode !== 'local') throw new Error('Synthetic feeds require a local preview workspace.');\nconst url = $env.AUTORAX_SANDBOX_FEED_URL || '';\nif (!/^http:\\/\\/127\\.0\\.0\\.1:[1-9][0-9]{0,4}\\/feed$/.test(url)) {\n  throw new Error('Configure AUTORAX_SANDBOX_FEED_URL with the loopback sandbox feed.');\n}\nreturn $input.all();"
+      },
+      "name": "Require local workspace and loopback feed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AUTORAX_SANDBOX_FEED_URL }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "name": "Read independent sandbox feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTORAX_API }}/v1/dispatch/orders",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Read tracked orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const feed = $('Read independent sandbox feed').first().json;\nconst route = ['Factory', 'Storage in', 'Storage out', 'Shipping', 'Market', 'Delivered'];\nconst records = feed.checkpoints;\nif (feed.synthetic !== true || !/^AX-SBX-[A-Za-z0-9_-]{1,40}$/.test(feed.order_reference)\n    || !Array.isArray(records) || records.length > route.length) {\n  throw new Error('The source is not a valid synthetic sandbox feed.');\n}\nif (!records.length) return [];\nconst candidateId = records[0].event_id;\nconst orders = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]);\nconst order = orders.find(candidate => candidate.id === candidateId && candidate.reference === feed.order_reference);\nif (!order || route.indexOf(order.stage) < 0 || !records.every(record => record.event_id === order.id\n    && record.external_id.startsWith('SBX-') && record.location.startsWith('Sandbox'))) {\n  throw new Error('The feed must match a dedicated tracked sandbox order.');\n}\nconst next = records.find(record => route.indexOf(record.stage) === route.indexOf(order.stage) + 1);\nreturn next ? [{json: next}] : [];"
+      },
+      "name": "Select the next released checkpoint",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTORAX_API }}/v1/dispatch/source-movements",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "name": "Apply idempotent source checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Poll sandbox logistics feed each minute": {
+      "main": [
+        [
+          {
+            "node": "Read Authenticated workspace mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Authenticated workspace mode": {
+      "main": [
+        [
+          {
+            "node": "Require local workspace and loopback feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require local workspace and loopback feed": {
+      "main": [
+        [
+          {
+            "node": "Read independent sandbox feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read independent sandbox feed": {
+      "main": [
+        [
+          {
+            "node": "Read tracked orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tracked orders": {
+      "main": [
+        [
+          {
+            "node": "Select the next released checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select the next released checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Apply idempotent source checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run a sandbox checkpoint now": {
+      "main": [
+        [
+          {
+            "node": "Read Authenticated workspace mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none"
+  },
+  "active": false,
+  "meta": {
+    "note": "Synthetic only. Polls the independent loopback adapter for one released checkpoint on a dedicated sandbox order."
+  }
+}

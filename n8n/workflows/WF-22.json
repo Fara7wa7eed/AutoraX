@@ -1,0 +1,130 @@
+{
+  "name": "WF-22 Shared fulfillment exposure",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Inspect shared exposure",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "name": "Every fifteen minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTORAX_API }}/v1/recovery/exposure-groups",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        }
+      },
+      "name": "Read open exposure groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.AUTORAX_API }}/v1/workflows/n8n:{{ $execution.id }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Admin-Token",
+              "value": "={{ $env.AUTORAX_ADMIN_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-22 Shared fulfillment exposure\", \"status\": \"succeeded\", \"stage\": \"exposure_groups_{{ $json.group_count }}\", \"finished_at\": \"{{ $now.toISO() }}\" }"
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Inspect shared exposure": {
+      "main": [
+        [
+          {
+            "node": "Read open exposure groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every fifteen minutes": {
+      "main": [
+        [
+          {
+            "node": "Read open exposure groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read open exposure groups": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WF-2 Error handler"
+  },
+  "active": false,
+  "meta": {
+    "note": "AutoraX: historical replay; nothing executes against real orders."
+  }
+}

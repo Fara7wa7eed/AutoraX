@@ -1,0 +1,154 @@
+from contextlib import asynccontextmanager
+import logging
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from sqlalchemy import text
+
+from . import errors, migrate
+from .workspace_access import workspace_access
+from .config import settings
+from .db import SessionLocal, engine
+from .predictor import get_predictor
+from .rag import indexer
+from .routers import dashboard, events, operational_reviews, ops, outcomes, pipeline, predict, rag, recommend, results, twin
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("autorax")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.autorax_mode == "pilot":
+        if not settings.workspace_password or settings.llm_provider != "none" or settings.retrieval_backend != "bm25":
+            raise RuntimeError("Pilot requires workspace authentication and local scoring and retrieval.")
+        if settings.n8n_operational_submission_webhook_url or settings.n8n_review_sync_webhook_url:
+            raise RuntimeError("Pilot requires disabled submission and review webhooks.")
+    if settings.workspace_password and min(len(settings.workspace_password), len(settings.admin_token)) < 32:
+        raise RuntimeError("A protected workspace requires distinct workspace and admin secrets of at least 32 characters.")
+    if settings.workspace_password and settings.workspace_password == settings.admin_token:
+        raise RuntimeError("Workspace access and administrator credentials must differ.")
+    if settings.admin_token == "change-me":
+        log.warning("ADMIN_TOKEN is set to default 'change-me'; configure a strong secret before deployment")
+    # Versioned migrations (database/migrations). A failure stops startup rather than serve on an unknown schema.
+    migrate.upgrade(engine)
+    if settings.autorax_mode == "pilot":
+        from .models import Event
+        from sqlalchemy import select
+        with SessionLocal() as db:
+            mixed = select(Event.event_id).where((Event.data_class != "operational_input") |
+                                                 (Event.source_dataset != "operational_shipments")).limit(1)
+            if db.scalar(mixed) is not None:
+                raise RuntimeError("Pilot requires its own database with operational shipments only.")
+    policy = Path(settings.knowledge_dir) / "late_delivery_policy.md"
+    if not policy.is_file():
+        log.warning("policy file %s missing; RAG index not built", policy)
+    else:
+        try:  # never block startup on indexing (e.g. embeddings backend down); the RAG endpoints retry it
+            with SessionLocal() as db:
+                indexer.ensure_indexed(db, policy)
+        except Exception:
+            log.exception("policy indexing failed at startup")
+    # Load the native model dependencies before accepting the first scoring request.
+    try:
+        get_predictor()
+    except Exception:
+        log.exception("Prediction model could not be loaded at startup")
+    yield
+
+
+app = FastAPI(title="AutoraX Backend", version="0.1.0", lifespan=lifespan,
+              description="Events, predictions, recommendations, historical replay, outcomes and the digital twin. "
+                          "Prototype; not a live feed.")
+app.middleware("http")(workspace_access)
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+                   allow_methods=["*"], allow_headers=["*"])
+errors.install(app)
+from .recovery import router as recovery_router
+from .recovery_reporting import router as recovery_reporting_router
+app.include_router(recovery_router)
+app.include_router(recovery_reporting_router)
+from .recovery_incidents import router as incident_router
+app.include_router(incident_router)
+from .command import router as command_router
+app.include_router(command_router)
+from .tracking import router as tracking_router
+app.include_router(tracking_router)
+from .customer_mail import router as customer_mail_router
+app.include_router(customer_mail_router)
+from .agent_tools import router as agent_tools_router
+app.include_router(agent_tools_router)
+from .source_sync import router as source_sync_router
+app.include_router(source_sync_router)
+from .support import router as support_router
+app.include_router(support_router)
+from .customer_accounts import router as accounts_router
+app.include_router(accounts_router)
+from .model_monitoring import router as monitoring_router
+app.include_router(monitoring_router)
+app.include_router(events.router)
+app.include_router(ops.router)
+app.include_router(predict.router)
+app.include_router(rag.router)
+app.include_router(results.router)
+app.include_router(operational_reviews.router)
+app.include_router(recommend.router)
+app.include_router(outcomes.router)
+app.include_router(pipeline.router)
+app.include_router(twin.router)
+app.include_router(dashboard.router)
+
+
+if settings.autorax_mode == "pilot":
+    # Register only the decision-support API before mounting the web application.
+    from fastapi.routing import APIRoute
+    allowed = {events.analyze_shipment, dashboard.risk_queue, dashboard.approval_backlog,
+               dashboard.list_recommendations}
+    app.router.routes[:] = [route for route in app.router.routes
+                            if isinstance(route, APIRoute) and route.endpoint in allowed]
+
+
+@app.get("/v1/workspace")
+def workspace():
+    return {"mode": settings.autorax_mode}
+
+
+@app.get("/health", tags=["ops"])
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/ready", tags=["ops"])
+def ready():
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    try:
+        get_predictor()
+    except Exception as exc:
+        raise errors.ApiError(503, "model_unavailable", "Shipment scoring is unavailable.") from exc
+    return {"status": "ready", "database": engine.dialect.name}
+
+
+class SPAStaticFiles(StaticFiles):
+    """Unknown non-API paths (client-side routes such as /queue) get index.html, so deep links survive a refresh."""
+
+    async def get_response(self, path, scope):
+        relative_path = Path(path)
+        if relative_path.parts and relative_path.parts[0] in {"v1", "assets"}:
+            return await super().get_response(path, scope)
+        if "." not in relative_path.name:  # client route, e.g. /events/dataco:row:000036 (':' is not a filename)
+            return await super().get_response("index.html", scope)
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404:
+                raise
+            return await super().get_response("index.html", scope)
+
+
+# Built dashboard (frontend/dist), mounted last so it never shadows an API route. Absent in tests and local dev.
+if Path(settings.static_dir).is_dir():
+    app.mount("/", SPAStaticFiles(directory=settings.static_dir, html=True), name="dashboard")

@@ -1,0 +1,36 @@
+field,known_at_prediction_time,in_feature_schema_v1,note
+scheduled_shipping_days,yes,yes,set by shipping mode at order creation
+product_price,yes,yes,
+item_quantity,yes,yes,
+item_discount_rate,yes,yes,
+order_year,yes,yes,from order date
+order_month,yes,yes,from order date
+order_day_of_week,yes,yes,from order date
+order_hour,yes,yes,from order date; drives Same Day lateness (cutoff at 12:00 observed in data)
+product_category_id,yes,yes,
+product_card_id,yes,yes,
+shipping_mode,yes,yes,chosen at order creation; dominant signal
+market,yes,yes,
+order_region,yes,yes,
+order_country,yes,yes,
+order_state,yes,yes,
+customer_segment,yes,yes,
+customer_country,yes,yes,
+customer_state,yes,yes,3 rows look column-shifted (ZIP in state); replayed as-is
+department_name,yes,yes,
+category_name,yes,yes,
+transaction_type,unsure,no,payment type may be finalised after order; excluded pending timing review
+customer_city,unsure,no,excluded pending timing review
+order_city,unsure,no,excluded pending timing review
+target_late_delivery,no,no,target (copied from Late_delivery_risk); offline evaluation only
+Days for shipping (real),no,no,outcome; leakage
+Delivery Status,no,no,outcome; leakage
+shipping date (DateOrders),no,no,outcome; leakage
+Order Status,no,no,outcome; leakage
+Benefit per order,unsure,no,money outcome
+Order Profit Per Order,unsure,no,money outcome
+Order Item Profit Ratio,unsure,no,money outcome
+Sales,unsure,no,money outcome
+Sales per customer,unsure,no,money outcome
+Order Item Total,unsure,no,money outcome
+customer/order PII and IDs,n/a,no,privacy; never stored in features or prompts

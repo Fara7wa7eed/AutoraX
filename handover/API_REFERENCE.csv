@@ -1,0 +1,119 @@
+﻿Module,Declared router prefix,Method,Path,Handler,Authorization and dependencies
+backend\app\agent_tools.py,,GET,'/v1/agent-tools/customer',customer_evidence,Depends(get_db)
+backend\app\agent_tools.py,,GET,'/v1/agent-tools/operator',operator_evidence,Depends(get_db)
+backend\app\agent_tools.py,,POST,'/v1/dispatch/orders/{event_id}/investigate',investigate,"[Depends(require_admin)], Depends(get_db)"
+backend\app\agent_tools.py,,GET,'/v1/agent-tools/customer/policy',customer_policy,Depends(get_db)
+backend\app\agent_tools.py,,GET,'/v1/agent-tools/operator/policy',operator_policy,Depends(get_db)
+backend\app\agent_tools.py,,GET,'/v1/agent-tools/operator/twin',operator_twin,Depends(get_db)
+backend\app\command.py,'/v1/recovery/command',GET,'',board,Depends(get_db)
+backend\app\command.py,'/v1/recovery/command',POST,'/{iid}',change,Depends(get_db)
+backend\app\command.py,'/v1/recovery/command',GET,'/{event_id}/impact',impact,Depends(get_db)
+backend\app\customer_accounts.py,,POST,'/v1/dispatch/customers',provision,"[Depends(require_admin)], Depends(get_db)"
+backend\app\customer_accounts.py,,PUT,'/v1/dispatch/customers/{customer_id}/orders',assign,"[Depends(require_admin)], Depends(get_db)"
+backend\app\customer_accounts.py,,POST,'/v1/customer/session',sign_in,Depends(get_db)
+backend\app\customer_accounts.py,,DELETE,'/v1/customer/session',sign_out,Depends(get_db)
+backend\app\customer_accounts.py,,GET,'/v1/customer/orders',orders,Depends(get_db)
+backend\app\customer_mail.py,'/v1/dispatch/mail',POST,'/claim',claim,Depends(get_db)
+backend\app\customer_mail.py,'/v1/dispatch/mail',POST,'/{notice_id}/confirm',confirm,Depends(get_db)
+backend\app\customer_mail.py,'/v1/dispatch/mail',POST,'/{notice_id}/uncertain',uncertain,Depends(get_db)
+backend\app\customer_mail.py,'/v1/dispatch/mail',GET,'/reconciliation',reconciliation,Depends(get_db)
+backend\app\customer_mail.py,'/v1/dispatch/mail',POST,'/{notice_id}/reconcile',reconcile,Depends(get_db)
+backend\app\main.py,,GET,'/v1/workspace',workspace,
+backend\app\main.py,,GET,'/health',health,
+backend\app\main.py,,GET,'/ready',ready,
+backend\app\model_monitoring.py,'/v1/models',GET,'/drift',drift,Depends(get_db)
+backend\app\recovery.py,'/v1/recovery',POST,'/reviewers',enroll,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',GET,'/cases/{rid}',detail,Depends(get_db)
+backend\app\recovery.py,'/v1/recovery',POST,'/handoffs/{iid}/sandbox-ack',acknowledge,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',POST,'/handoffs/{iid}/sandbox-outcome',sandbox_outcome,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',GET,'/sandbox-pending',pending_handoffs,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',POST,'/sweep',sweep,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',POST,'/cases/{rid}/assign',assign,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',GET,'/summary',summary,Depends(get_db)
+backend\app\recovery.py,'/v1/recovery',PUT,'/reviewers/{reviewer_id}/profile',update_profile,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',GET,'/administration',administration,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery.py,'/v1/recovery',GET,'/shipments/{event_id}/timeline',shipment_timeline,Depends(get_db)
+backend\app\recovery_incidents.py,'/v1/recovery',POST,'/handoffs/{iid}/sandbox-failure',fail,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery_incidents.py,'/v1/recovery',POST,'/retry-due',retry_due,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery_incidents.py,'/v1/recovery',POST,'/handoffs/{iid}/retry',retry,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery_incidents.py,'/v1/recovery',GET,'/incidents',incidents,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery_incidents.py,'/v1/recovery',GET,'/exposure-groups',exposure_groups,"[Depends(require_admin)], Depends(get_db)"
+backend\app\recovery_reporting.py,'/v1/recovery',GET,'/report',report,Depends(get_db)
+backend\app\routers\dashboard.py,'/v1',GET,'/approval-backlog',approval_backlog,Depends(get_db)
+backend\app\routers\dashboard.py,'/v1',GET,'/risk-queue',risk_queue,Depends(get_db)
+backend\app\routers\dashboard.py,'/v1',GET,'/recommendations',list_recommendations,Depends(get_db)
+backend\app\routers\dashboard.py,'/v1',GET,'/models/evaluation',model_evaluation,
+backend\app\routers\dashboard.py,'/v1',POST,'/chat/alternates',alternates,
+backend\app\routers\events.py,'/v1',POST,'/events',create_event,Depends(get_db)
+backend\app\routers\events.py,'/v1',POST,'/shipments/analyze',analyze_shipment,Depends(get_db)
+backend\app\routers\events.py,'/v1',GET,'/events',list_events,Depends(get_db)
+backend\app\routers\events.py,'/v1',GET,'/events/{event_id}',get_event,Depends(get_db)
+backend\app\routers\events.py,'/v1',PATCH,'/events/{event_id}/status',update_status,Depends(get_db)
+backend\app\routers\events.py,'/v1',POST,'/events/{event_id}/predictions',save_prediction,Depends(get_db)
+backend\app\routers\events.py,'/v1',POST,'/events/{event_id}/recommendations',save_recommendation,Depends(get_db)
+backend\app\routers\events.py,'/v1',POST,'/recommendations/{recommendation_id}/reviews',review_recommendation,Depends(get_db)
+backend\app\routers\events.py,'/v1',GET,'/recommendations/{recommendation_id}/reviews',list_reviews,Depends(get_db)
+backend\app\routers\operational_reviews.py,'/v1/operational-reviews',POST,'/sync',sync,Depends(get_db)
+backend\app\routers\operational_reviews.py,'/v1/operational-reviews',POST,'/lookup',lookup,Depends(get_db)
+backend\app\routers\ops.py,'/v1',GET,'/sim/next-batch',next_batch,"[Depends(require_batch_operator)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/sim/commit',commit_batch,"[Depends(require_batch_operator)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',GET,'/sim/cursor',cursor_state,Depends(get_db)
+backend\app\routers\ops.py,'/v1',GET,'/order-processing/status',order_processing_status,Depends(get_db)
+backend\app\routers\ops.py,'/v1',POST,'/order-processing/process-next',process_next_orders,"[Depends(require_batch_operator)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/sim/reset',reset,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',PUT,'/workflows/{execution_id}',upsert_execution,Depends(get_db)
+backend\app\routers\ops.py,'/v1',GET,'/workflows/{execution_id}',get_execution,Depends(get_db)
+backend\app\routers\ops.py,'/v1',GET,'/workflows',list_executions,Depends(get_db)
+backend\app\routers\ops.py,'/v1',POST,'/alerts',create_alert,Depends(get_db)
+backend\app\routers\ops.py,'/v1',GET,'/alerts/pending',pending_alerts,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/alerts/telegram/queue',queue_telegram_alert,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/alerts/telegram/sweep',sweep_telegram_alerts,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',GET,'/alerts/telegram/due',due_telegram_alerts,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/alerts/{alert_id}/telegram/claim',claim_telegram_alert,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/alerts/{alert_id}/telegram/confirmed',confirm_telegram_alert,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/alerts/{alert_id}/telegram/failed',fail_telegram_alert,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',POST,'/alerts/delivered',mark_alerts_delivered,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\ops.py,'/v1',GET,'/automation/impact',automation_impact,Depends(get_db)
+backend\app\routers\outcomes.py,'/v1',POST,'/outcomes',close_outcome,Depends(get_db)
+backend\app\routers\outcomes.py,'/v1',GET,'/events/{event_id}/outcome',get_outcome,Depends(get_db)
+backend\app\routers\outcomes.py,'/v1',GET,'/monitoring/summary',monitoring_summary,Depends(get_db)
+backend\app\routers\pipeline.py,'/v1',POST,'/pipeline/run-batch',run_batch,"[Depends(ops.require_batch_operator)], Depends(get_db)"
+backend\app\routers\predict.py,'/v1',POST,'/predict/late-delivery',predict_late_delivery,
+backend\app\routers\predict.py,'/v1',GET,'/models',list_models,
+backend\app\routers\rag.py,'/v1',POST,'/knowledge/n8n-chat',n8n_knowledge_chat,
+backend\app\routers\rag.py,'/v1',POST,'/knowledge/operations-chat',n8n_operations_chat,[Depends(require_operational_admin)]
+backend\app\routers\rag.py,'/v1',POST,'/rag/reindex',reindex,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\rag.py,'/v1',POST,'/rag/search',search,Depends(get_db)
+backend\app\routers\rag.py,'/v1',POST,'/knowledge/answer',answer_knowledge,Depends(get_db)
+backend\app\routers\rag.py,'/v1',GET,'/knowledge/documents',list_knowledge_documents,Depends(get_db)
+backend\app\routers\rag.py,'/v1',GET,'/knowledge/documents/{doc_id}/versions',knowledge_document_versions,Depends(get_db)
+backend\app\routers\rag.py,'/v1',GET,'/knowledge/health',knowledge_health,Depends(get_db)
+backend\app\routers\rag.py,'/v1',POST,'/knowledge/conflicts/{conflict_id}/review',review_knowledge_conflict,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\rag.py,'/v1',POST,'/knowledge/documents/upload',upload_knowledge_document,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\rag.py,'/v1',DELETE,'/knowledge/documents/{doc_id}',archive_knowledge_document,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\rag.py,'/v1',POST,'/knowledge/documents/{doc_id}/restore',restore_knowledge_document,"[Depends(require_admin)], Depends(get_db)"
+backend\app\routers\recommend.py,'/v1',POST,'/recommendations/generate',generate,Depends(get_db)
+backend\app\routers\recommend.py,'/v1',POST,'/chat',chat,Depends(get_db)
+backend\app\routers\results.py,'/v1/results',POST,'/archives',save_archive,
+backend\app\routers\results.py,'/v1/results',GET,'/archives/{name}',download_archive,
+backend\app\routers\twin.py,'/v1',GET,'/twin/graph',twin_graph,
+backend\app\routers\twin.py,'/v1',GET,'/twin/network',twin_network,
+backend\app\routers\twin.py,'/v1',POST,'/twin/impact',twin_impact,
+backend\app\routers\twin.py,'/v1',GET,'/scenarios',list_scenarios,Depends(get_db)
+backend\app\routers\twin.py,'/v1',POST,'/scenarios/run',run_scenario,Depends(get_db)
+backend\app\routers\twin.py,'/v1',PUT,'/scenarios/selection',save_strategy_selection,Depends(get_db)
+backend\app\routers\twin.py,'/v1',GET,'/scenarios/{scenario_id}',get_scenario,Depends(get_db)
+backend\app\routers\twin.py,'/v1',POST,'/disruptions/recommend',recommend_disruption,Depends(get_db)
+backend\app\routers\twin.py,'/v1',GET,'/disruptions/recommendations',list_disruption_recommendations,Depends(get_db)
+backend\app\routers\twin.py,'/v1',POST,'/disruptions/recommendations/{recommendation_id}/review',review_disruption_recommendation,Depends(get_db)
+backend\app\source_sync.py,,POST,'/v1/dispatch/source-movements',synchronize,"[Depends(require_admin)], Depends(get_db)"
+backend\app\source_sync.py,,GET,'/v1/dispatch/performance',operational_performance,"[Depends(require_admin)], Depends(get_db)"
+backend\app\support.py,,POST,'/v1/customer/support',create,"Depends(customer_row), Depends(get_db)"
+backend\app\support.py,,GET,'/v1/dispatch/support',queue,"[Depends(require_admin)], Depends(get_db)"
+backend\app\support.py,,POST,'/v1/dispatch/support/{ticket_id}/ack',acknowledge,"[Depends(require_admin)], Depends(get_db)"
+backend\app\tracking.py,,GET,'/v1/dispatch/orders',orders,"admin, Depends(get_db)"
+backend\app\tracking.py,,PUT,'/v1/dispatch/orders/{eid}',submit_movement,"admin, Depends(get_db)"
+backend\app\tracking.py,,POST,'/v1/dispatch/orders/{eid}/key',rotate,"admin, Depends(get_db)"
+backend\app\tracking.py,,GET,'/v1/customer/order',order,Depends(customer)
+backend\app\tracking.py,,POST,'/v1/customer/ask',ask,"Depends(customer_row), Depends(customer)"
+backend\app\tracking.py,,GET,'/v1/dispatch/changes',changes,"admin, Depends(get_db)"

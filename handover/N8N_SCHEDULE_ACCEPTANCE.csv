@@ -1,0 +1,17 @@
+﻿Export,Trigger,Time zone,Configured interval,Runtime evidence,Remaining verification
+WF-1.json,Every 5 minutes,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 5}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-11.json,Every 30 minutes,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 30}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-12.json,Every 10 minutes,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 10}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-13-daily-digest-email.json,Daily 08:00 Africa/Cairo,Africa/Cairo,"[{""field"": ""days"", ""triggerAtHour"": 8, ""triggerAtMinute"": 0}]",Static configuration checked,Observe 08:00 Africa/Cairo trigger and verify delivery with configured Gmail
+WF-17.json,Check CSV every minute,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 1}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-18.json,Check outstanding orders every minute,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 1}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-19.json,Daily at 00:10,Africa/Cairo,"[{""field"": ""days"", ""triggerAtHour"": 0, ""triggerAtMinute"": 10}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-20.json,Reconcile every 15 minutes,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 15}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-21.json,Every minute,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 1}]",Manual native execution passed,Observe scheduled trigger and successful execution
+WF-22.json,Every fifteen minutes,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 15}]",Manual native execution passed,Observe scheduled trigger and successful execution
+WF-23.json,Every minute,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 1}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-27.json,Poll sandbox logistics feed each minute,Africa/Cairo,"[{""field"": ""minutes"", ""minutesInterval"": 1}]",Prior native schedule fixture passed,Live provider verification if configured
+WF-29.json,Poll intake sheet every five minutes,Africa/Cairo,"[{""field"": ""minutes"", ""minutesInterval"": 5}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-4.json,Daily 02:00,n8n instance default,"[{""field"": ""days"", ""triggerAtHour"": 2}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-8.json,Every 15 minutes,n8n instance default,"[{""field"": ""minutes"", ""minutesInterval"": 15}]",Static configuration checked,Observe scheduled trigger and successful execution
+WF-9.json,Daily 06:00,n8n instance default,"[{""field"": ""days"", ""triggerAtHour"": 6}]",Static configuration checked,Observe scheduled trigger and successful execution
