@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: autorax-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"
+      - key: DATABASE_URL
+        sync: false
+      - key: WORKSPACE_PASSWORD
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: BATCH_OPERATOR_TOKEN
+        generateValue: true
+      - key: N8N_AGENT_SECRET
+        generateValue: true
+      - key: REPLAY_CSV
+        value: ../data/samples/dataco_fixture.csv
+      - key: REPLAY_DATA_CLASS
+        value: synthetic_test
+      - key: REPLAY_SOURCE_DATASET
+        value: dataco_fixture_synthetic.csv
+      - key: REPLAY_REMOVED_ROWS
+        value: ""

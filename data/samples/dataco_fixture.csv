@@ -1,0 +1,41 @@
+scheduled_shipping_days,category_name,customer_country,customer_segment,customer_state,department_name,market,order_country,order_region,order_state,order_year,order_month,order_day_of_week,order_hour,product_category_id,product_card_id,product_price,item_quantity,item_discount_rate,shipping_mode,target_late_delivery
+2,Cleats,Puerto Rico,Home Office,CA,Fan Shop,USCA,Mexico,Western Europe,Jalisco,2017,9,1,1,17,627,173.09,2,0.02,Same Day,0
+0,Cleats,EE. UU.,Home Office,PR,Fan Shop,LATAM,Mexico,Central America,Ile-de-France,2017,7,1,17,17,1014,130.31,2,0.03,Second Class,1
+0,Golf Balls,EE. UU.,Home Office,CA,Apparel,LATAM,Francia,Western Europe,Ile-de-France,2017,8,4,14,29,627,106.89,2,0.17,Second Class,0
+2,Golf Balls,Puerto Rico,Corporate,PR,Golf,USCA,Mexico,Central America,Ile-de-France,2017,3,6,10,17,627,174.46,1,0.19,First Class,1
+2,Golf Balls,Puerto Rico,Home Office,PR,Fan Shop,LATAM,Francia,Western Europe,Jalisco,2017,1,5,22,29,1014,235.4,4,0.07,Same Day,1
+0,Fishing,Puerto Rico,Consumer,CA,Golf,LATAM,Mexico,Western Europe,Jalisco,2017,12,1,12,29,627,41.43,4,0.1,First Class,0
+4,Golf Balls,Puerto Rico,Home Office,PR,Golf,USCA,Francia,Central America,Jalisco,2017,2,1,4,17,1014,101.0,4,0.21,Second Class,1
+2,Cleats,EE. UU.,Corporate,TX,Apparel,USCA,Francia,Central America,Jalisco,2017,8,6,21,43,627,165.25,4,0.03,Same Day,0
+1,Cleats,EE. UU.,Corporate,NY,Fan Shop,Europe,Estados Unidos,Central America,Jalisco,2017,1,4,4,43,365,380.09,5,0.01,Second Class,1
+1,Golf Balls,Puerto Rico,Corporate,TX,Golf,LATAM,Mexico,Western Europe,Ile-de-France,2017,8,3,9,17,365,49.85,3,0.19,Same Day,0
+0,Cleats,Puerto Rico,Consumer,CA,Apparel,Europe,Estados Unidos,Central America,Ile-de-France,2017,9,2,5,29,365,217.71,5,0.08,Second Class,0
+1,Fishing,EE. UU.,Consumer,PR,Golf,USCA,Mexico,Central America,Ile-de-France,2017,8,2,6,43,1014,383.04,4,0.2,First Class,1
+0,Cleats,EE. UU.,Consumer,PR,Fan Shop,Europe,Mexico,Western Europe,Jalisco,2017,8,5,11,43,365,335.51,1,0.23,Second Class,1
+1,Fishing,Puerto Rico,Consumer,PR,Golf,Europe,Estados Unidos,Central America,Jalisco,2017,3,1,0,17,1014,362.89,2,0.15,,1
+1,Golf Balls,EE. UU.,Consumer,CA,Apparel,USCA,Mexico,Central America,Ile-de-France,2017,4,6,6,17,627,92.98,5,0.06,First Class,1
+4,Cleats,EE. UU.,Home Office,TX,Golf,USCA,Estados Unidos,Western Europe,Jalisco,2017,9,1,16,43,365,350.39,2,0.15,Second Class,0
+1,Fishing,EE. UU.,Home Office,CA,Golf,USCA,Estados Unidos,Western Europe,Jalisco,2017,9,0,7,17,627,26.46,1,0.13,Standard Class,0
+4,Fishing,EE. UU.,Home Office,TX,Golf,USCA,Estados Unidos,Western Europe,Jalisco,2017,12,4,8,43,365,337.6,2,0.1,Same Day,1
+2,Cleats,EE. UU.,Corporate,CA,Fan Shop,USCA,Francia,Central America,Jalisco,2017,12,5,21,29,365,108.71,2,0.24,Second Class,0
+4,Fishing,EE. UU.,Home Office,NY,Fan Shop,USCA,Francia,Western Europe,Ile-de-France,2017,7,1,11,29,365,291.64,1,0.08,Same Day,1
+0,Fishing,Puerto Rico,Home Office,TX,Apparel,LATAM,Mexico,Central America,Jalisco,2017,2,2,8,17,365,115.47,2,0.2,First Class,1
+1,Golf Balls,Puerto Rico,Home Office,TX,Fan Shop,Europe,Mexico,Central America,Ile-de-France,2017,2,2,0,43,365,322.64,1,0.15,Second Class,0
+2,Cleats,Puerto Rico,Consumer,TX,Apparel,Europe,Francia,Central America,Jalisco,2017,9,5,7,17,365,112.14,2,0.05,First Class,1
+1,Fishing,Puerto Rico,Home Office,NY,Golf,Europe,Mexico,Western Europe,Jalisco,2017,1,0,23,43,1014,391.44,5,0.12,Same Day,0
+4,Golf Balls,Puerto Rico,Home Office,PR,Apparel,Europe,Estados Unidos,Central America,Jalisco,2017,6,1,22,43,1014,64.49,3,0.25,Second Class,0
+0,Golf Balls,Puerto Rico,Corporate,NY,Fan Shop,LATAM,Estados Unidos,Western Europe,Ile-de-France,2017,10,1,22,29,365,189.19,2,0.07,Standard Class,1
+2,Fishing,Puerto Rico,Consumer,CA,Golf,LATAM,Francia,Central America,Jalisco,2017,6,3,2,29,627,206.08,2,0.06,Standard Class,0
+2,Cleats,EE. UU.,Corporate,CA,Golf,LATAM,Francia,Western Europe,Jalisco,2017,2,4,16,17,1014,358.19,5,0.1,First Class,1
+1,Fishing,EE. UU.,Consumer,PR,Apparel,USCA,Estados Unidos,Central America,Jalisco,2017,11,4,22,43,1014,260.73,1,0.01,Second Class,1
+0,Fishing,Puerto Rico,Home Office,CA,Apparel,LATAM,Estados Unidos,Central America,Ile-de-France,2017,5,0,14,17,1014,373.68,5,0.02,Standard Class,1
+2,Cleats,Puerto Rico,Consumer,NY,Fan Shop,USCA,Estados Unidos,Western Europe,Ile-de-France,2017,7,0,15,43,627,309.12,5,0.16,Second Class,0
+1,Fishing,Puerto Rico,Home Office,TX,Apparel,USCA,Mexico,Central America,Ile-de-France,2017,1,3,8,43,365,279.95,4,0.07,First Class,1
+4,Fishing,EE. UU.,Home Office,NY,Golf,LATAM,Francia,Central America,Ile-de-France,2017,8,0,16,29,627,160.87,2,0.02,Standard Class,0
+2,Fishing,EE. UU.,Home Office,TX,Fan Shop,USCA,Francia,Central America,Ile-de-France,2017,8,3,0,17,365,380.48,4,0.1,Second Class,1
+2,Fishing,Puerto Rico,Consumer,TX,Fan Shop,Europe,Francia,Western Europe,Jalisco,2017,4,5,0,43,627,108.75,1,0.1,Standard Class,1
+4,Fishing,EE. UU.,Corporate,CA,Fan Shop,USCA,Francia,Central America,Jalisco,2017,5,3,16,29,365,311.54,4,0.22,Same Day,0
+0,Cleats,Puerto Rico,Corporate,NY,Apparel,Europe,Francia,Central America,Jalisco,2017,3,3,13,29,627,126.13,3,0.1,Second Class,1
+4,Golf Balls,Puerto Rico,Consumer,NY,Apparel,LATAM,Mexico,Central America,Ile-de-France,2017,9,1,14,29,627,176.69,5,0.05,Standard Class,0
+2,Golf Balls,EE. UU.,Corporate,NY,Golf,Europe,Estados Unidos,Central America,Jalisco,2017,12,6,13,29,627,300.88,2,0.09,First Class,0
+4,Fishing,Puerto Rico,Consumer,NY,Fan Shop,Europe,Mexico,Western Europe,Ile-de-France,2017,11,3,13,29,365,59.63,4,0.18,Same Day,1

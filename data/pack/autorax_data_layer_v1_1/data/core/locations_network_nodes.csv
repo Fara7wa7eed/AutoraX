@@ -1,0 +1,11 @@
+node_id,node_type,node_name,region_id,source_type
+S1,supplier,S1,R1,synthetic_assumption
+S2,supplier,S2,R1,synthetic_assumption
+ALT1,supplier,ALT1,R1,synthetic_assumption
+ALT2,supplier,ALT2,R1,synthetic_assumption
+F1,factory,F1,R1,synthetic_assumption
+W1,warehouse,W1,R1,synthetic_assumption
+W2,warehouse,W2,R1,synthetic_assumption
+M1,market,M1,R1,synthetic_assumption
+P1,product,P1,R1,synthetic_assumption
+P2,product,P2,R1,synthetic_assumption

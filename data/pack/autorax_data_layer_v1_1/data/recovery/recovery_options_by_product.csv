@@ -1,0 +1,13 @@
+recovery_option_id,strategy_id,product_id,target_supplier_id,feasible_assumed,feasibility_reason,max_coverable_share_of_base_demand,estimated_extra_cost_usd_per_unit_assumed,additional_buffer_units_assumed,expected_lead_time_days_assumed,source_type
+o1P1,STRAT-01,P1,ALT1,1,ok,1,2,0,4,s
+o2P1,STRAT-02,P1,S1,1,ok,1,1,0,3,s
+o3P1,STRAT-03,P1,S1,1,ok,1,0,30,5,s
+o4P1,STRAT-04,P1,ALT1,1,ok,0.3,0.6,0,5,s
+o5P1,STRAT-05,P1,S1,1,ok,1,0.1,0,5,s
+o6P1,STRAT-06,P1,ALT1,1,ok,1,2,30,4,s
+o1P2,STRAT-01,P2,ALT2,1,ok,1,2,0,4,s
+o2P2,STRAT-02,P2,S2,1,ok,1,1,0,3,s
+o3P2,STRAT-03,P2,S2,1,ok,1,0,30,5,s
+o4P2,STRAT-04,P2,ALT2,1,ok,0.3,0.6,0,5,s
+o5P2,STRAT-05,P2,S2,1,ok,1,0.1,0,5,s
+o6P2,STRAT-06,P2,ALT2,1,ok,1,2,30,4,s
