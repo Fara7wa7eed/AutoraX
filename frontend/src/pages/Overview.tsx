@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { type OrderProcessingStatus, type Monitoring } from "../api/client";
+import { type Monitoring } from "../api/client";
 import { HBars, Icon, PageHeader, StackedBars, TierBadge, View, pct } from "../components";
 import { useApi } from "../hooks";
 import { CountUp, PipelineFlow } from "../visuals";
@@ -9,20 +9,29 @@ const TIER_COLOR = { HIGH: "var(--tier-high)", MEDIUM: "var(--tier-med)", LOW: "
 const MODES = ["Same Day", "First Class", "Second Class", "Standard Class"];
 
 export default function Overview() {
+  const orderBook = useApi<{ orders:number; awaiting_commitment:number; overdue:number; delivered:number }>("/v1/dispatch/overview", 15000);
   const recovery = useApi<{ awaiting_decision: number; overdue: number; awaiting_sandbox_receipt: number;
     dispatch?: Record<string, number>; simulated_outcomes: Record<string, number> }>("/v1/recovery/summary", 15000);
   const q = useApi<Monitoring>("/v1/monitoring/summary", 30_000);
-  const cursor = useApi<OrderProcessingStatus>("/v1/order-processing/status", 10_000);
 
   return (
     <>
       <PageHeader eyebrow="Delivery operations" title="Operations overview"
         sub="Review late deliveries, choose a recovery plan and keep customers informed."
-        actions={<div className="btns"><Link className="btn" to="/operator">Open dispatch desk {Icon.arrow}</Link>
-          <Link className="btn" to="/administration">Incident response</Link></div>} />
+        actions={<div className="btns"><Link className="btn" to="/orders">Open All Orders {Icon.arrow}</Link>
+          <Link className="btn" to="/incidents">Incident response</Link></div>} />
+      <View q={orderBook}>{(book) => <section className="card" aria-label="Current orders">
+        <div className="card-head"><h2>Current orders</h2><button className="btn" onClick={orderBook.reload}>Refresh order counts</button></div>
+        <dl className="stats">{[
+          ["All orders",book.orders,"/orders"],["Awaiting commitment",book.awaiting_commitment,"/priority?filter=unplanned"],
+          ["Overdue",book.overdue,"/priority"],["Delivered",book.delivered,"/orders?filter=delivered"],
+        ].map(([label,count,path])=><div className="stat" key={label}>
+          <dt className="stat-label"><Link to={String(path)}>{label}</Link></dt><dd className="stat-value">{count}</dd>
+        </div>)}</dl>
+      </section>}</View>
       <View q={recovery}>{(r) => <>
         {r.dispatch && <section className="card dispatch" aria-label="Dispatch control">
-          <div className="card-head"><h2>Dispatch control</h2><Link to="/administration">Manage incidents →</Link></div>
+          <div className="card-head"><h2>Dispatch control</h2><Link to="/incidents">Manage incidents →</Link></div>
           <div className="dispatch-grid">
             <div><strong>{r.dispatch.retry_wait}</strong><b>Scheduled retries</b><span>One due retry per route group per sweep</span></div>
             <div><strong>{r.dispatch.reconcile}</strong><b>Receipt checks</b><span>Paused until delivery is confirmed</span></div>
@@ -46,7 +55,6 @@ export default function Overview() {
           const awaiting = m.recommendations_by_status.pending_review ?? 0;
           const reviewed = (m.recommendations_by_status.approved ?? 0) + (m.recommendations_by_status.rejected ?? 0);
           const closed = Object.values(m.outcomes).reduce((a, b) => a + b, 0);
-          const replayed = cursor.data?.processed ?? scored;
           return (
             <div className="stack">
               <section className="hero-panel">
@@ -58,7 +66,7 @@ export default function Overview() {
                     <Link className="btn" to="/actions">Review recommendations {Icon.arrow}</Link>
                   </div>
                   <PipelineFlow stages={[
-                    { label: "Assessed", short: "Orders", value: replayed, sub: `of ${(cursor.data?.total_available ?? 0).toLocaleString()} orders` },
+                    { label: "Operational orders", short: "Orders", value: orderBook.data?.orders ?? 0, sub: "current order book" },
                     { label: "Scored", short: "Scored", value: scored, sub: needsDataReview ? `${needsDataReview} need data review` : "No data issues flagged" },
                     { label: "HIGH tier", short: "HIGH", value: high, sub: pct(scored ? high / scored : 0) + " of scored", tone: "risk" },
                     { label: "Recommended", short: "Rec.", value: recs, sub: "policy-validated" },

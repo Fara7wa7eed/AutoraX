@@ -64,14 +64,14 @@ function Workspace() {
           <nav className="nav" aria-label="Main navigation">
             {nav("/", "Overview", Icon.overview)}
             {nav("/orders", "All Orders", Icon.queue)}
+            {nav("/priority", "Dispatch Priorities", Icon.queue)}
             {nav("/import", "Import orders", Icon.queue)}
-            {nav("/queue", "Risk Queue", Icon.queue)}
+            {nav("/queue", "Predicted Risk", Icon.health)}
             {nav("/actions", "Recovery Center", Icon.actions, nPending)}
             {nav("/scenarios", "Digital Twin", Icon.scenarios)}
             {nav("/workflows", "Automation", Icon.workflows)}
             {nav("/model-health", "Reports", Icon.health)}
             {nav("/knowledge", "Knowledge", Icon.knowledge)}
-            {nav("/priority", "Priority Center", Icon.queue)}
             {nav("/supply-chain", "Supply Chain", Icon.queue)}
             {nav("/copilot", "AI Copilot", Icon.knowledge)}
             {nav("/incidents", "Incident Center", Icon.actions)}

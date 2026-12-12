@@ -122,8 +122,13 @@ export default function Scenarios() {
 
   return (
     <>
-      <PageHeader eyebrow="Planning" title="Strategies" badge={<DataMode mode="simulation" />}
+      <PageHeader eyebrow="Planning" title="Digital Twin" badge={<DataMode mode="simulation" />}
         sub="Compare recovery options for a supply disruption using the same simulated scenario. Save a preferred option for planning; this does not approve or apply it." />
+      <section className="card stack" aria-label="Simulation data source">
+        <div className="card-head"><h2>Simulation data source</h2></div>
+        <p>AutoraX Data Pack v1.1 supplies the network, scenario inputs and recovery strategies. These are simulation inputs. Saved runs and planning selections are stored in PostgreSQL.</p>
+        {q.data&&<small>{q.data.scenarios.length} scenarios · {q.data.strategies.length} strategies{net.data&&" · "+net.data.nodes.length+" network nodes"}</small>}
+      </section>
       <View q={q}>
         {(d) => {
           const name = (s: string) => {
@@ -150,8 +155,8 @@ export default function Scenarios() {
               {d.scenarios.map((s) => {
                     const saved = d.selections.find((x) => x.scenario_id === s.scenario_id);
                     return <button key={s.scenario_id} className="scen" aria-pressed={s.scenario_id === selected} disabled={busy}
-                            onClick={() => run(s.scenario_id)} aria-label={`Compare ${s.scenario_family.replace(/_/g, " ")} recovery options`}>
-                      <span className="scen-id">Disruption</span>
+                            onClick={() => run(s.scenario_id)} aria-label={`Compare ${s.scenario_id}: ${s.scenario_family.replace(/_/g, " ")} recovery options`}>
+                      <span className="scen-id">{s.scenario_id}</span>
                       <span style={{ minWidth: 0 }}>
                         <span className="scen-fam">{s.scenario_family.replace(/_/g, " ")}</span>
                         <span className="scen-meta" style={{ display: "block" }}>

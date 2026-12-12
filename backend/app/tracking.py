@@ -50,11 +50,30 @@ def visible(row):
             "late": row["stage"] != "Delivered" and datetime.fromisoformat(promised_at) < now(), "stages": stages}
 
 
+@router.get("/v1/dispatch/overview")
+def dispatch_overview(db: Session = Depends(get_db)) -> dict[str, int]:
+    """Workspace-only aggregate for the active order book."""
+    query = (select(tracking.c.stage, tracking.c.promised_at, tracking.c.due)
+             .select_from(Event).outerjoin(tracking, tracking.c.event_id == Event.event_id)
+             .where(Event.data_class == "operational_input"))
+    totals = {"orders": 0, "awaiting_commitment": 0, "overdue": 0, "delivered": 0}
+    at = now()
+    for stage, promised_at, due in db.execute(query):
+        totals["orders"] += 1
+        if stage == "Delivered":
+            totals["delivered"] += 1
+        elif not (promised_at or due):
+            totals["awaiting_commitment"] += 1
+        elif datetime.fromisoformat(promised_at or due) < at:
+            totals["overdue"] += 1
+    return totals
+
+
 @router.get("/v1/dispatch/orders", dependencies=admin)
 def orders(db: Session = Depends(get_db)):
     latest = select(Prediction.risk_score).where(Prediction.event_id == Event.event_id).order_by(
         Prediction.created_at.desc(), Prediction.prediction_id.desc()).limit(1).correlate(Event).scalar_subquery()
-    query = (select(Event.event_id.label("key"), Event.source_record_id, Event.features, latest.label("score"), tracking)
+    query = (select(Event.event_id.label("key"), Event.source_record_id, Event.features, Event.order_metadata, latest.label("score"), tracking)
              .select_from(Event).outerjoin(tracking, tracking.c.event_id == Event.event_id)
              .where(Event.data_class == "operational_input").order_by(Event.ingested_at.desc()))
     result = []
@@ -62,7 +81,8 @@ def orders(db: Session = Depends(get_db)):
         tier = get_predictor().tier(row["score"], row["features"]["shipping_mode"]) if row["score"] is not None else "Unscored"
         info = visible(row) if row["version"] else {"reference":row["source_record_id"], "version":0}
         priority, reason = classify(row if row["version"] else None)
-        result.append({**info, "priority":priority, "priority_reason":reason, "priority_rule":RULE_VERSION, "id":row["key"], "tier":tier, "email":row["email"]})
+        metadata = row["order_metadata"] or {}
+        result.append({**info, "order_name": metadata.get("order_name"), "order_description": metadata.get("order_description"), "priority":priority, "priority_reason":reason, "priority_rule":RULE_VERSION, "id":row["key"], "tier":tier, "email":row["email"]})
     return result
 
 

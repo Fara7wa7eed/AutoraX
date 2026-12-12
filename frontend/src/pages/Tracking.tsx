@@ -1,6 +1,6 @@
 import DispatchPerformance from "./DispatchPerformance";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { TierBadge } from "../components";
 import { CountUp } from "../visuals";
@@ -12,9 +12,9 @@ const stages = ["Factory","Storage in","Storage out","Shipping","Market","Delive
 const plans = ["Monitor","Prioritize packing","Expedite shipping","Arrange pickup"];
 const tiers = ["HIGH","MEDIUM","LOW"];
 const ordersPerPage = 10;
-type Order = {id:string; reference:string; tier:string; priority:string; priority_reason:string; promise_provenance?:{confidence:string}; stage:string; due:string; promised_at:string; location:string; strategy:string; version:number; late:boolean; email:string|null};
+type Order = {id:string; reference:string; order_name?:string; order_description?:string; tier:string; priority:string; priority_reason:string; promise_provenance?:{confidence:string}; stage:string; due:string; promised_at:string; location:string; strategy:string; version:number; late:boolean; email:string|null};
 type Change = {reference:string; at:string; stage:string; location:string; state:string};
-type OrderFilter = "all" | "active" | "overdue" | "delivered" | "forecast";
+type OrderFilter = "all" | "active" | "overdue" | "delivered" | "forecast" | "unplanned";
 const format = (s:string)=>new Date(s).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
 function localDate(s:string) {
   const d=new Date(s);
@@ -28,7 +28,7 @@ function Journey({stage}:{stage:string}) {
 const operatorViews = {
   dispatch: ["Operator Control Tower","Track commitments, prioritize exceptions and coordinate order recovery."],
   orders: ["All Orders","Search, review and update authorized orders."],
-  priority: ["Priority Center","Review overdue orders and their operational priority."],
+  priority: ["Priority Center","Review overdue commitments and find orders still waiting for a commitment."],
   supply: ["Supply Chain","Explore recorded checkpoints and dispatch performance."],
   copilot: ["AI Copilot","Investigate a selected order using authorized evidence."],
   communications: ["Communications","Review customer updates and reconcile delivery."],
@@ -40,7 +40,11 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
   const [rows,setRows]=useState<Order[]|null>(null);
   const [selected,setSelected]=useState("");
   const [tier,setTier]=useState("");
-  const [orderFilter,setOrderFilter]=useState<OrderFilter>(view==="priority"?"overdue":"all");
+  const [params]=useSearchParams();
+  const requestedFilter=params.get("filter");
+  const [orderFilter,setOrderFilter]=useState<OrderFilter>(
+    requestedFilter==="unplanned"||requestedFilter==="delivered"||requestedFilter==="overdue"
+      ?requestedFilter:view==="priority"?"overdue":"all");
   const [checkpoint,setCheckpoint]=useState("");
   const [changes,setChanges]=useState<Change[]|null>(null);
   const [changesError,setChangesError]=useState(false);
@@ -53,11 +57,12 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
   const headers={"X-Admin-Token":secret};
   const scope=(rows??[]).filter(r=>
     (orderFilter==="all" || orderFilter==="active" && r.stage!=="Delivered" ||
-      orderFilter==="overdue" && r.late || orderFilter==="delivered" && r.stage==="Delivered" ||
+      orderFilter==="unplanned" && !r.promised_at || orderFilter==="overdue" && r.late || orderFilter==="delivered" && r.stage==="Delivered" ||
       orderFilter==="forecast" && r.tier==="HIGH") &&
     (!checkpoint||r.stage===checkpoint) &&
     [r.reference,r.location,r.stage].some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
-  const filtered=scope.filter(r=>!tier||r.priority===tier);
+  const tierFor=(order:Order)=>view==="orders"?order.tier:order.promised_at?order.priority:"";
+  const filtered=scope.filter(r=>!tier||tierFor(r)===tier);
   const selectedIndex=Math.max(0,filtered.findIndex(r=>r.id===selected));
   const row=filtered[selectedIndex];
   const pageStart=Math.floor(selectedIndex/ordersPerPage)*ordersPerPage;
@@ -105,12 +110,13 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
       await load();
     }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
   }
-  const counts=tiers.map(t=>scope.filter(r=>r.priority===t).length);
+  const counts=tiers.map(t=>scope.filter(r=>tierFor(r)===t).length);
   const metrics: {key:OrderFilter; title:string; count:number; tone?:string}[] = [
     {key:"all",title:"Total orders",count:rows?.length??0},
     {key:"active",title:"Active orders",count:rows?.filter(r=>r.stage!=="Delivered").length??0},
     {key:"overdue",title:"Overdue commitments",count:rows?.filter(r=>r.late).length??0,tone:"urgent"},
     {key:"forecast",title:"High predicted risk",count:rows?.filter(r=>r.tier==="HIGH").length??0,tone:"forecast"},
+    {key:"unplanned",title:"Awaiting commitment",count:rows?.filter(r=>!r.promised_at).length??0},
     {key:"delivered",title:"Delivered",count:rows?.filter(r=>r.stage==="Delivered").length??0,tone:"success"},
   ];
   return <div className="stack desk">
@@ -153,7 +159,9 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
           <button className="btn" onClick={()=>void load()}>Refresh</button></div></div>
         <div className="risk-bars">{tiers.map((t,i)=><button key={t} aria-pressed={tier===t} onClick={()=>setTier(tier===t?"":t)}>
           <span>{t} · {counts[i]}</span><i style={{width:100*counts[i]/Math.max(1,scope.length)+"%"}}/></button>)}</div>
-        <small>The chart shows operational priority based on the recorded commitment. Predicted risk is shown separately on each order.</small>
+        <small>{view==="orders"?"Filter by model-predicted delay risk. Dispatch priority uses recorded delivery commitments.":
+          "Filter by dispatch priority. Orders without a recorded commitment appear under Awaiting commitment."}</small>
+        {view==="priority"&&<p role="status">Showing {filtered.length} of {rows.length} orders. <Link to="/orders">Open All Orders</Link> to browse the full list.</p>}
       </div>
       {row?<div className="dispatch-layout"><section className="card order-list order-list-paged">
         <h2>Orders · {filtered.length}</h2>
@@ -163,7 +171,10 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
           <button className="btn" type="button" disabled={busy||pageEnd===filtered.length} onClick={()=>selectOrder(filtered[pageEnd].id)}>Next</button>
         </div>}
         {visibleOrders.map(r=><button key={r.id} disabled={busy} aria-pressed={r.id===row.id} onClick={()=>selectOrder(r.id)}>
-          <b>{r.reference}</b><TierBadge tier={r.priority}/><span>{r.late?"Overdue · ":""}{r.stage||"Awaiting first scan"}</span></button>)}</section>
+          <b>{r.reference}</b><TierBadge tier={view==="orders"?r.tier:r.promised_at?r.priority:"Unscheduled"}/>
+          <span>{r.late?"Overdue · ":""}{r.stage||"Awaiting first scan"} · {view==="orders"
+            ?(r.promised_at?"Dispatch priority "+r.priority:"Commitment not recorded")
+            :"Predicted risk "+r.tier}</span></button>)}</section>
         {view==="copilot"?<form className="card stack" onSubmit={e=>{e.preventDefault();void investigate()}}>
           <h2>Investigate {row.reference}</h2><p>{row.stage} · {row.location}</p>
           <label className="field">Question<textarea rows={3} value={question} maxLength={300}
@@ -171,8 +182,10 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
           <button className="btn" disabled={investigating}>{investigating?"Checking recorded evidence…":"Investigate with AI"}</button>
           {investigation?.id===row.id&&<p role="status" style={{whiteSpace:"pre-wrap"}}>{investigation.text}</p>}
         </form>:<form className="card stack" key={row.id+":"+row.version} onSubmit={e=>{e.preventDefault();void save(e.currentTarget)}}>
-          <div className="card-head"><h2>{row.reference}</h2><TierBadge tier={row.priority}/></div>
-          <p>{row.priority_reason} · Predicted risk {row.tier}</p>
+          <div className="card-head"><h2>{row.reference}</h2><TierBadge tier={row.tier}/></div>
+          <p>Predicted risk {row.tier} · {row.promised_at?"Dispatch priority "+row.priority:"Commitment not recorded"}. {row.priority_reason}</p>
+          {row.order_name&&<p><strong>{row.order_name}</strong></p>}
+          {row.order_description&&<p>{row.order_description}</p>}
           {row.stage&&<Journey stage={row.stage}/>}
           {row.promised_at&&<p>Original commitment · {format(row.promised_at)}{row.promise_provenance?.confidence==="inferred" && " · Reconstructed from historical records"}</p>}
           <div className="grid-2"><label className="field">Checkpoint<select name="stage" defaultValue={row.stage||stages[0]}>{stages.map((s,i)=><option key={s} disabled={i<stages.indexOf(row.stage)}>{s}</option>)}</select></label>
