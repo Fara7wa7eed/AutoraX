@@ -1,0 +1,11 @@
+scheduled_shipping_days,category_name,customer_country,customer_segment,customer_state,department_name,market,order_country,order_region,order_state,order_year,order_month,order_day_of_week,order_hour,product_category_id,product_card_id,product_price,item_quantity,item_discount_rate,shipping_mode
+4,Sporting Goods,Puerto Rico,Consumer,PR,Fitness,Pacific Asia,Indonesia,Southeast Asia,Java Occidental,2018,1,2,22,73,1360,327.75,1,0.039999999,Standard Class
+4,Sporting Goods,Puerto Rico,Consumer,PR,Fitness,Pacific Asia,India,South Asia,Rajastán,2018,1,5,12,73,1360,327.75,1,0.050000001,Standard Class
+4,Sporting Goods,EE. UU.,Consumer,CA,Fitness,Pacific Asia,India,South Asia,Rajastán,2018,1,5,12,73,1360,327.75,1,0.059999999,Standard Class
+4,Sporting Goods,EE. UU.,Home Office,CA,Fitness,Pacific Asia,Australia,Oceania,Queensland,2018,1,5,11,73,1360,327.75,1,0.07,Standard Class
+4,Sporting Goods,Puerto Rico,Corporate,PR,Fitness,Pacific Asia,Australia,Oceania,Queensland,2018,1,5,11,73,1360,327.75,1,0.090000004,Standard Class
+4,Sporting Goods,EE. UU.,Consumer,NY,Fitness,Pacific Asia,Australia,Oceania,Queensland,2018,1,5,11,73,1360,327.75,1,0.100000001,Standard Class
+1,Sporting Goods,Puerto Rico,Home Office,PR,Fitness,Pacific Asia,China,Eastern Asia,Guangdong,2018,1,5,10,73,1360,327.75,1,0.119999997,First Class
+1,Sporting Goods,EE. UU.,Corporate,FL,Fitness,Pacific Asia,China,Eastern Asia,Guangdong,2018,1,5,10,73,1360,327.75,1,0.129999995,First Class
+2,Sporting Goods,Puerto Rico,Corporate,PR,Fitness,Pacific Asia,China,Eastern Asia,Guangdong,2018,1,5,10,73,1360,327.75,1,0.150000006,Second Class
+1,Sporting Goods,EE. UU.,Corporate,CA,Fitness,Pacific Asia,China,Eastern Asia,Guangdong,2018,1,5,9,73,1360,327.75,1,0.159999996,First Class

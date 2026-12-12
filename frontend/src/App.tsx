@@ -10,7 +10,7 @@ import Health from "./pages/Health";
 import Knowledge from "./pages/Knowledge";
 import Overview from "./pages/Overview";
 import Landing from "./pages/Landing";
-import RiskQueue from "./pages/RiskQueue";
+import RiskQueue, { DataCoBenchmark } from "./pages/RiskQueue";
 import Scenarios from "./pages/Scenarios";
 import Workflows from "./pages/Workflows";
 
@@ -35,6 +35,7 @@ import Customer from "./pages/CustomerPortal";
 import OrderIntake from "./pages/Pilot";
 
 export default function App() {
+  if (window.location.pathname === "/queue/benchmark") return <DataCoBenchmark/>;
   if (window.location.pathname === "/welcome") return <Landing/>;
   if (window.location.pathname === "/track") return <Customer/>;
   return <Workspace/>;

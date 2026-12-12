@@ -2,6 +2,8 @@
 
 Read-only. The historical label is never returned; scores are benchmark-model risk scores, not probabilities.
 """
+import csv
+from functools import lru_cache
 import json
 from pathlib import Path
 from typing import Annotated, Literal
@@ -16,11 +18,40 @@ from ..db import get_db
 from ..errors import ApiError
 from ..models import Alert, Event, Outcome, Prediction, Recommendation, recovery_cases, handoffs
 from ..predictor import get_predictor
-from ..schemas import RecommendationOut
+from ..replay import CASTS, _coerce
+from ..schemas import FeaturesV1, RecommendationOut
 from ..twin import DATA_MODE, DISCLOSURE, data
 
 router = APIRouter(prefix="/v1", tags=["dashboard"])
 Tier = Literal["HIGH", "MEDIUM", "LOW"]
+
+
+class BenchmarkScore(BaseModel):
+    source_row: int
+    category: str
+    shipping_mode: str
+    tier: Tier
+    risk_score: float
+
+
+@router.get("/risk-queue/dataco-sample")
+@lru_cache(maxsize=1)
+def dataco_sample() -> list[BenchmarkScore]:
+    """Score a fixed historical benchmark sample without writing order or replay data."""
+    sample = Path(__file__).resolve().parents[1] / "dataco_benchmark_sample.csv"
+    predictor = get_predictor()
+    with sample.open(encoding="utf-8", newline="") as csv_file:
+        results = []
+        for number, row in enumerate(csv.DictReader(csv_file), start=1):
+            features = FeaturesV1.model_validate({
+                key: _coerce(row.get(key), cast) for key, cast in CASTS.items()
+            })
+            score = predictor.predict(features.model_dump())
+            results.append(BenchmarkScore(
+                source_row=number, category=features.category_name, shipping_mode=features.shipping_mode,
+                tier=score["tier"], risk_score=score["risk_score"],
+            ))
+    return results
 
 
 @router.get("/approval-backlog")

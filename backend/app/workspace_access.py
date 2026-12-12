@@ -14,7 +14,7 @@ def matches(candidate, expected):
 
 async def workspace_access(request, call_next):
     path = request.url.path
-    if path == "/welcome" and request.method in {"GET", "HEAD"}:
+    if path in {"/welcome", "/queue/benchmark", "/v1/risk-queue/dataco-sample"} and request.method in {"GET", "HEAD"}:
         return await call_next(request)
     if path in {"/track", "/v1/customer/order", "/v1/customer/session", "/v1/customer/orders", "/v1/customer/ask", "/v1/customer/support", "/v1/agent-tools/customer", "/v1/agent-tools/customer/policy", "/v1/agent-tools/operator", "/v1/agent-tools/operator/policy", "/v1/agent-tools/operator/twin"} or path.startswith("/assets/"):
         response = await call_next(request)

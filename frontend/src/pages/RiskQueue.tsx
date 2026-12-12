@@ -3,6 +3,27 @@ import { type Page, type QueueItem } from "../api/client";
 import { DataMode, ModeLabel, orderName, PageHeader, StatusPill, TierBadge, View } from "../components";
 import { useApi } from "../hooks";
 
+type BenchmarkScore = {source_row:number; category:string; shipping_mode:string; tier:string; risk_score:number};
+
+export function DataCoBenchmark() {
+  const scores=useApi<BenchmarkScore[]>("/v1/risk-queue/dataco-sample");
+  return <main className="page">
+    <a href="/welcome">AutoraX home</a>
+    <PageHeader eyebrow="Risk Queue" title="DataCo benchmark"
+      sub="Risk scores for 10 rows from the DataCo shipment dataset. These records are for model evaluation." />
+    <View q={scores}>{rows=><div className="table-wrap">
+      <table>
+        <caption>{rows.length} DataCo rows scored</caption>
+        <thead><tr><th>CSV row</th><th>Item category</th><th>Shipping method</th><th>Risk tier</th><th>Model score</th></tr></thead>
+        <tbody>{rows.map(row=><tr key={row.source_row}>
+          <td>{row.source_row}</td><td>{row.category}</td><td><ModeLabel mode={row.shipping_mode}/></td>
+          <td><TierBadge tier={row.tier}/></td><td>{row.risk_score.toFixed(3)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>}</View>
+  </main>;
+}
+
 const MODES = ["Same Day", "First Class", "Second Class", "Standard Class"];
 const PAGE = 50;
 
@@ -27,7 +48,7 @@ export default function RiskQueue() {
   return (
     <>
       <PageHeader eyebrow="Shipment monitoring" title="Orders"
-        sub={<>Review scored shipments and filter by risk or source. See <Link to="/workflows">Automation</Link> for batch progress.</>} />
+        sub={<>Review scored shipments and filter by risk or source. Open the <a href="/queue/benchmark">DataCo benchmark</a> or see <Link to="/workflows">Automation</Link> for batch progress.</>} />
       <div className="toolbar">
         <label className="field order-search" htmlFor="order-search">Search shipments
           <input id="order-search" type="search" value={search} onChange={(e) => set("search",e.target.value)}
