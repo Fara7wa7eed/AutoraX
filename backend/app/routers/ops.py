@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 import httpx
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -132,7 +132,10 @@ def _telegram_message(db: Session, event: Event, prediction: Prediction, recomme
     return "\n".join(lines)
 
 
-def require_admin(x_admin_token: str = Header("")):
+def require_admin(x_admin_token: str = Header(""), request: Request = None):
+    if (settings.autorax_mode == "competition_demo" and request is not None
+            and getattr(request.state, "demo_operator", False)):
+        return
     if not settings.admin_token or settings.admin_token == "change-me" or not hmac.compare_digest(x_admin_token.encode(), settings.admin_token.encode()):
         raise ApiError(401, "unauthorized", "admin token required")
 
@@ -173,6 +176,11 @@ def cursor_state(cursor: str = CursorName, db: Session = Depends(get_db)):
 @router.get("/order-processing/status")
 def order_processing_status(db: Session = Depends(get_db)) -> dict:
     """Summary of the persistent CSV cursor and its actual n8n execution records."""
+    if settings.autorax_mode == "competition_demo":
+        return {"total_available": 0, "processed": 0, "remaining": 0, "failed": 0,
+                "current_execution": None, "last_processing_at": None,
+                "last_batch": {"processed": 0, "tiers": {"LOW": 0, "MEDIUM": 0, "HIGH": 0}, "event_ids": []},
+                "execution_disclosure": "External workflow execution is disabled in the competition demo."}
     ds = replay.load_dataset()
     cur = replay._cursor(db, "incoming_orders", ds)
     db.commit()

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { CompetitionDemo } from "../demo";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 
 interface Ticket { ticket_id:string; event_id:string; reference:string; message:string; created_at:string }
 
 export default function SupportQueue(){
+  const demo = useContext(CompetitionDemo);
   const [token,setToken]=useState("");
   const [tickets,setTickets]=useState<Ticket[]|null>(null);
   const [error,setError]=useState("");
@@ -22,8 +24,8 @@ export default function SupportQueue(){
   }
   return <details className="card"><summary><strong>Customer support queue</strong></summary>
     <form className="stack" onSubmit={event=>{event.preventDefault();void load()}} style={{marginTop:16}}>
-      <label className="field">Dispatch credential<input type="password" autoComplete="off" required value={token}
-        onChange={event=>{setToken(event.target.value);setTickets(null)}} disabled={busy}/></label>
+      {!demo&&<label className="field">Dispatch credential<input type="password" autoComplete="off" required value={token}
+        onChange={event=>{setToken(event.target.value);setTickets(null)}} disabled={busy}/></label>}
       <button className="btn" disabled={busy}>{busy?"Checking…":"Load open requests"}</button>
       {error&&<p role="alert">{error}</p>}
     </form>

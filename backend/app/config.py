@@ -1,4 +1,7 @@
+import hashlib
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Literal
 
 from pydantic import Field
@@ -8,7 +11,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", protected_namespaces=())
 
-    autorax_mode: Literal["standard", "local", "pilot"] = "standard"
+    autorax_mode: Literal["standard", "local", "pilot", "competition_demo"] = "standard"
+    demo_schema: str = ""
+    demo_session_key: bytes = b""
     database_url: str = "sqlite:///./autorax_dev.db"
     # Versioned schema migrations, applied at startup (app/migrate.py). Resolved from this file, not the cwd,
     # because startup fails without them: <repo>/database/migrations, or /database/migrations in the container.
@@ -68,3 +73,31 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+if settings.autorax_mode == "competition_demo":
+    # Vercel workers share a PostgreSQL schema reserved for the public demo.
+    # Local checks use a clean SQLite database. Ignore configured integration endpoints in both.
+    demo_storage = TemporaryDirectory(prefix="autorax-competition-")
+    root = Path(__file__).resolve().parents[2]
+    hosted = os.getenv("VERCEL") == "1"
+    if hosted and (not settings.database_url.startswith(("postgresql://", "postgresql+psycopg://", "postgres://"))
+                   or len(settings.admin_token) < 32):
+        raise RuntimeError("Hosted demo requires PostgreSQL and a stable server credential.")
+    twin_path = root / "data/pack/autorax_data_layer_v1_1/data"
+    settings = Settings.model_construct(
+        autorax_mode="competition_demo",
+        database_url=settings.database_url if hosted else f"sqlite:///{Path(demo_storage.name, 'demo.db').as_posix()}",
+        demo_schema="autorax_competition_demo" if hosted else "",
+        demo_session_key=hashlib.sha256(b"AutoraX competition operator:" + settings.admin_token.encode()).digest()
+        if hosted else b"",
+        cors_origins=settings.cors_origins,
+        public_web_url=settings.public_web_url,
+        replay_data_class="synthetic_test",
+        twin_data_dir=str(twin_path if twin_path.is_dir() else root / "data/twin_pack"),
+        model_dir=str(root / "artifacts/late_delivery_v1"),
+        knowledge_dir=str(root / "knowledge"),
+        managed_knowledge_dir=str(Path(demo_storage.name, "knowledge")),
+        thresholds_file=str(root / "config/thresholds.yaml"),
+        policy_params_file=str(root / "config/policy_params.yaml"),
+        static_dir=str(root / "frontend/dist"),
+        n8n_knowledge_webhook_url="",
+    )

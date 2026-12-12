@@ -47,6 +47,18 @@ export function apiUrl(path: string): string {
   return path.startsWith("http") ? path : `${API_BASE}${path}`;
 }
 
+let demoOperatorSession = "";
+
+export function setDemoOperatorSession(session: string) {
+  demoOperatorSession = session;
+}
+
+export function apiFetch(path: string, init?: RequestInit) {
+  const headers = new Headers(init?.headers);
+  if (demoOperatorSession && path.startsWith("/v1/")) headers.set("X-Demo-Operator-Session", demoOperatorSession);
+  return fetch(apiUrl(path), { ...init, headers });
+}
+
 export async function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   let body = init?.body;
@@ -56,7 +68,7 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   }
   let res: Response;
   try {
-    res = await fetch(apiUrl(path), { ...init, headers: { ...headers, ...(init?.headers as object) }, body });
+    res = await apiFetch(path, { ...init, headers: { ...headers, ...(init?.headers as object) }, body });
   } catch {
     throw new ApiError(0, "network_error", "Backend unreachable. Check the API connection or server status.");
   }

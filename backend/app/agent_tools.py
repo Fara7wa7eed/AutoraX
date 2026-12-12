@@ -96,6 +96,12 @@ def operator_evidence(x_agent_scope: str = Header(""), db: Session = Depends(get
 @router.post("/v1/dispatch/orders/{event_id}/investigate", dependencies=[Depends(require_admin)])
 def investigate(event_id: str, body: Question, db: Session = Depends(get_db)):
     event = db.get(Event, event_id)
+    if settings.autorax_mode == "competition_demo" and event is not None and event.data_class == "synthetic_test":
+        from .tracking import history
+        updates = history(db, event_id)
+        latest = updates[0] if updates else None
+        checkpoint = f"{latest['stage']} at {latest['location']}." if latest else "No checkpoint has been recorded."
+        return {"answer": f"Demo order {event.source_record_id}. {checkpoint} Review its delivery commitment and compare recovery options in Digital Twin."}
     if event is None or event.data_class != "operational_input":
         raise ApiError(404, "order_unavailable", "Operational order unavailable.")
     answer = invoke(settings.n8n_operator_agent_webhook_url, event_id, "operator", body.question)

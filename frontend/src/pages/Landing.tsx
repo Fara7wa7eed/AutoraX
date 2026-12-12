@@ -10,7 +10,6 @@ const paths = [
 export default function Landing() {
   return <div className="product-home" data-theme="dark">
     <header className="product-nav"><a className="brand" href="/welcome"><BrandMark/><b>AutoraX</b></a>
-      <nav aria-label="AutoraX"><a href="/track">Track a delivery</a><a className="btn" href="/operator">Operator sign-in {Icon.arrow}</a></nav>
     </header>
     <main className="product-content">
       <section className="product-hero">
@@ -18,7 +17,7 @@ export default function Landing() {
           <p className="hero-label">Supply chain operations</p>
           <h1>See the delay.<br/><span>Coordinate the recovery.</span></h1>
           <p>AutoraX connects shipment records, priority decisions and customer updates so teams can respond before delays spread.</p>
-          <div className="btns"><a className="btn" href="/operator">Open Control Tower {Icon.arrow}</a><a className="subtle-link" href="/track">Find my shipment</a></div>
+          <div className="btns"><a className="btn" href="/operator">Open Operator Control Tower {Icon.arrow}</a><a className="btn" href="/track">Open Customer Portal</a></div>
         </div>
         <aside className="product-route" aria-label="Operational shipment flow">
           <p className="hero-label">Shipment recovery flow</p>

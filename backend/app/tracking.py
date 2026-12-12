@@ -23,6 +23,7 @@ from .routers.ops import require_admin
 router = APIRouter(tags=["Order tracking"])
 stages = ["Factory", "Storage in", "Storage out", "Shipping", "Market", "Delivered"]
 admin = [Depends(require_admin)]
+dispatch_data_class = "synthetic_test" if settings.autorax_mode == "competition_demo" else "operational_input"
 
 
 def now():
@@ -55,7 +56,7 @@ def dispatch_overview(db: Session = Depends(get_db)) -> dict[str, int]:
     """Workspace-only aggregate for the active order book."""
     query = (select(tracking.c.stage, tracking.c.promised_at, tracking.c.due)
              .select_from(Event).outerjoin(tracking, tracking.c.event_id == Event.event_id)
-             .where(Event.data_class == "operational_input"))
+             .where(Event.data_class == dispatch_data_class))
     totals = {"orders": 0, "awaiting_commitment": 0, "overdue": 0, "delivered": 0}
     at = now()
     for stage, promised_at, due in db.execute(query):
@@ -75,7 +76,7 @@ def orders(db: Session = Depends(get_db)):
         Prediction.created_at.desc(), Prediction.prediction_id.desc()).limit(1).correlate(Event).scalar_subquery()
     query = (select(Event.event_id.label("key"), Event.source_record_id, Event.features, Event.order_metadata, latest.label("score"), tracking)
              .select_from(Event).outerjoin(tracking, tracking.c.event_id == Event.event_id)
-             .where(Event.data_class == "operational_input").order_by(Event.ingested_at.desc()))
+             .where(Event.data_class == dispatch_data_class).order_by(Event.ingested_at.desc()))
     result = []
     for row in db.execute(query).mappings():
         tier = get_predictor().tier(row["score"], row["features"]["shipping_mode"]) if row["score"] is not None else "Unscored"
@@ -88,12 +89,14 @@ def orders(db: Session = Depends(get_db)):
 
 @router.put("/v1/dispatch/orders/{eid}", dependencies=admin)
 def submit_movement(eid: str, body: Movement, db: Session = Depends(get_db)):
+    if settings.autorax_mode == "competition_demo" and body.email:
+        raise ApiError(422, "demo_email", "Use a board-only update in the competition demo.")
     return move(eid, body, db)
 
 
 def move(eid: str, body: Movement, db: Session, *, commit: bool = True):
     event = db.get(Event,eid)
-    if not event or event.data_class != "operational_input":
+    if not event or event.data_class != dispatch_data_class:
         raise ApiError(404,"missing","Operational order unavailable.")
     old = db.execute(select(tracking).where(tracking.c.event_id == eid)).mappings().first()
     conflict = ApiError(409,"stale","Order changed. Reload before saving.")

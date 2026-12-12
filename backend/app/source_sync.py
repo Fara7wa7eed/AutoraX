@@ -86,9 +86,11 @@ def operational_performance(db: Session = Depends(get_db)):
     from sqlalchemy import func
     from .models import Event, Recommendation
 
+    from .tracking import dispatch_data_class
+
     current = datetime.now(timezone.utc)
     days = {(current.date() - timedelta(days=i)).isoformat(): 0 for i in reversed(range(14))}
-    events = select(Event.event_id, Event.ingested_at).where(Event.data_class == "operational_input")
+    events = select(Event.event_id, Event.ingested_at).where(Event.data_class == dispatch_data_class)
     for eid, ingested in db.execute(events):
         day = (ingested.astimezone(timezone.utc) if ingested.tzinfo else ingested).date().isoformat()
         if day in days:
@@ -98,7 +100,7 @@ def operational_performance(db: Session = Depends(get_db)):
     rows = db.execute(select(tracking.c.promised_at, tracking.c.promise_source, delivered.c.recorded_at)
         .join(Event, Event.event_id==tracking.c.event_id)
         .outerjoin(delivered, delivered.c.event_id==tracking.c.event_id)
-        .where(Event.data_class=="operational_input", tracking.c.stage=="Delivered"))
+        .where(Event.data_class==dispatch_data_class, tracking.c.stage=="Delivered"))
     on_time = late = unknown = 0
     total_delay = 0.0
     for promised, source, recorded in rows:
@@ -117,7 +119,7 @@ def operational_performance(db: Session = Depends(get_db)):
     facilities = Counter((source,json.loads(payload)["location"]) for source,payload in
                          db.execute(select(by_source.c.source,by_source.c.payload).where(by_source.c.rank==1)))
     pending = db.scalar(select(func.count()).select_from(Recommendation).join(Event, Event.event_id==Recommendation.event_id)
-                       .where(Event.data_class=="operational_input",Recommendation.status=="pending_review"))
+                       .where(Event.data_class==dispatch_data_class,Recommendation.status=="pending_review"))
     return {"daily_intake":[{"day":day,"orders":count} for day,count in days.items()],
             "delivery":{"on_time":on_time,"late":late,"insufficient_evidence":unknown,
                         "average_late_hours":round(total_delay/late,1) if late else None},

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
-import type { ModelInfo } from "./api/client";
+import { api, setDemoOperatorSession, type ModelInfo } from "./api/client";
+import { CompetitionDemo } from "./demo";
 import { BrandMark, Icon } from "./components";
 import { useApi } from "./hooks";
 import AdministrationPage from "./pages/Administration";
@@ -35,13 +36,30 @@ import Customer from "./pages/CustomerPortal";
 import OrderIntake from "./pages/Pilot";
 
 export default function App() {
-  if (window.location.pathname === "/queue/benchmark") return <DataCoBenchmark/>;
-  if (window.location.pathname === "/welcome") return <Landing/>;
-  if (window.location.pathname === "/track") return <Customer/>;
-  return <Workspace/>;
+  const [demo, setDemo] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    const operator = !["/track", "/welcome", "/"].includes(window.location.pathname);
+    api<{ mode: string; operator_session?: string }>(operator ? "/v1/workspace?operator=true" : "/v1/workspace").then(
+      ({ mode, operator_session }) => {
+        if (!active) return;
+        setDemoOperatorSession(operator_session ?? "");
+        setDemo(mode === "competition_demo");
+      },
+      () => { if (active) setDemo(false); },
+    );
+    return () => { active = false; };
+  }, []);
+  const path = window.location.pathname;
+  if (path === "/queue/benchmark") return <DataCoBenchmark/>;
+  if (path === "/welcome") return <Landing/>;
+  if (demo === undefined) return <p role="status">Connecting to AutoraX…</p>;
+  return <CompetitionDemo.Provider value={demo}>
+    {path === "/track" ? <Customer/> : demo && path === "/" ? <Landing/> : <Workspace demo={demo}/>}
+  </CompetitionDemo.Provider>;
 }
 
-function Workspace() {
+function Workspace({ demo }: { demo: boolean }) {
   const models = useApi<ModelInfo[]>("/v1/models");
   const ready = useApi<{ status: string; database: string }>("/ready", 30_000);
   const pending = useApi<{ pending_approvals: number }>("/v1/approval-backlog", 15_000);
@@ -62,10 +80,10 @@ function Workspace() {
             <div><div className="brand-name">AutoraX</div><div className="brand-sub">Logistics workspace</div></div>
           </div>
           <nav className="nav" aria-label="Main navigation">
-            {nav("/", "Overview", Icon.overview)}
+            {nav(demo ? "/operator" : "/", "Overview", Icon.overview)}
             {nav("/orders", "All Orders", Icon.queue)}
             {nav("/priority", "Dispatch Priorities", Icon.queue)}
-            {nav("/import", "Import orders", Icon.queue)}
+            {!demo && nav("/import", "Import orders", Icon.queue)}
             {nav("/queue", "Predicted Risk", Icon.health)}
             {nav("/actions", "Recovery Center", Icon.actions, nPending)}
             {nav("/scenarios", "Digital Twin", Icon.scenarios)}
@@ -94,13 +112,13 @@ function Workspace() {
             <Routes>
               <Route path="/" element={<Overview />} />
               <Route path="/orders" element={<Operator key="orders" view="orders"/>}/>
-              <Route path="/operator" element={<Operator/>}/>
+              <Route path="/operator" element={demo ? <Overview/> : <Operator/>}/>
               <Route path="/priority" element={<Operator key="priority" view="priority"/>}/>
               <Route path="/supply-chain" element={<Operator key="supply" view="supply"/>}/>
               <Route path="/copilot" element={<Operator key="copilot" view="copilot"/>}/>
               <Route path="/communications" element={<Operator key="communications" view="communications"/>}/>
               <Route path="/incidents" element={<AdministrationPage key="incidents" incidents/>}/>
-              <Route path="/import" element={<OrderIntake/>}/>
+              <Route path="/import" element={demo ? <p>Order import is unavailable in the competition demo.</p> : <OrderIntake/>}/>
               <Route path="/queue" element={<RiskQueue />} />
               <Route path="/events/:id" element={<EventDetailPage />} />
               <Route path="/actions" element={<Actions onChange={pending.reload} />} />

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
+import { CompetitionDemo } from "../demo";
 import { BrandMark, Icon } from "../components";
 import "./tracking.css";
 import "./control-tower.css";
@@ -27,10 +28,11 @@ const destinations = [
 type View = typeof destinations[number][0];
 
 export default function Customer() {
+  const demo = useContext(CompetitionDemo);
   const [params,setParams]=useSearchParams();
   const destination=destinations.find(item=>item[0]===params.get("view"))??destinations[0];
   const [view]=destination;
-  const startKey=useRef(location.hash.slice(1));
+  const startKey=useRef(location.hash.slice(1) || (demo ? history.state?.privateTrackingKey ?? "" : ""));
   const authEpoch=useRef(0);
   const [arabic,setArabic]=useState(false);
   const [session,setSession]=useState("");
@@ -49,7 +51,8 @@ export default function Customer() {
     const onAccessLink = () => {
       const key=location.hash.slice(1);
       if(!key)return;
-      history.replaceState(history.state,"",location.pathname+location.search);
+      if (demo && !startKey.current) { window.location.reload(); return; }
+      history.replaceState(demo ? {...history.state, privateTrackingKey: location.hash.slice(1) || startKey.current} : history.state,"",location.pathname+location.search);
       const attempt=authEpoch.current;
       setBusy(true);setError("");
       order(key).then(parcel=>{
@@ -61,11 +64,11 @@ export default function Customer() {
     };
     window.addEventListener("hashchange",onAccessLink);
     return ()=>window.removeEventListener("hashchange",onAccessLink);
-  },[]);
+  },[demo]);
 
   useEffect(()=>{
     if (!startKey.current) return;
-    history.replaceState(history.state,"",location.pathname+location.search);
+    history.replaceState(demo ? {...history.state, privateTrackingKey: location.hash.slice(1) || startKey.current} : history.state,"",location.pathname+location.search);
     let current=true;
     setBusy(true);
     order(startKey.current).then(parcel=>{
@@ -118,12 +121,16 @@ export default function Customer() {
     finally{if(attempt===authEpoch.current)setBusy(false)}
   }
 
-  async function signIn(form:HTMLFormElement) {
-    const data=Object.fromEntries(new FormData(form));
+  useEffect(() => {
+    if (demo && !startKey.current) void signIn();
+  }, [demo]);
+
+  async function signIn(form?:HTMLFormElement) {
+    const data=form ? Object.fromEntries(new FormData(form)) : undefined;
     const attempt=authEpoch.current;
     setBusy(true);setError("");
     try {
-      const auth=await api<{session:string}>("/v1/customer/session",{method:"POST",json:data});
+      const auth=await api<{session:string}>(demo ? "/v1/customer/demo-session" : "/v1/customer/session",{method:"POST",json:data});
       const list=await api<{items:{event_id:string}[]}>("/v1/customer/orders",{headers:{"X-Customer-Session":auth.session}});
       const entries=await Promise.all(list.items.map(async item=>{
         const key="account:"+auth.session+":"+encodeURIComponent(item.event_id);
@@ -143,6 +150,7 @@ export default function Customer() {
   function close(){
     authEpoch.current+=1;
     startKey.current="";
+    if (demo) window.location.assign("/track");
     setCheckpoint("");setSession("");setNamed(false);setOrders([]);setActive("");setInput("");setSeenForm(true);setError("");setBusy(false);
   }
 
@@ -162,12 +170,13 @@ export default function Customer() {
         <div className="brand"><BrandMark/><b>AutoraX</b><span>{tr("Customer portal","بوابة العملاء")}</span></div>
         <nav aria-label={tr("Customer tools","أدوات العميل")}>
           <button type="button" className="btn" onClick={()=>setArabic(!arabic)}>{arabic?"English":"العربية"}</button>
-          {(!!orders.length||!!session)&&<button type="button" className="btn" onClick={()=>void signOut()}>{tr("Close session","إغلاق الجلسة")}</button>}
+          {demo&&!!startKey.current&&<a className="btn" href="/track">{tr("Open Customer Portal","افتح بوابة العملاء")}</a>}
+          {!demo&&(!!orders.length||!!session)&&<button type="button" className="btn" onClick={()=>void signOut()}>{tr("Close session","إغلاق الجلسة")}</button>}
         </nav>
       </header>
       <section className="customer-title">
         <p className="hero-label">{tr("Shipment tracking","متابعة الشحنات")}</p>
-        <h1>{session||orders.length?tr(destination[1],destination[2]):tr("Track your deliveries","تابع شحناتك")}</h1>
+        <h1>{demo&&!startKey.current||session||orders.length?tr(destination[1],destination[2]):tr("Track your deliveries","تابع شحناتك")}</h1>
         <p>{tr("See recorded locations, delivery estimates and updates for every order you add with a private tracking code.",
           "شوف آخر مكان متسجل وموعد التسليم المتوقع وتحديثات كل طلب بتضيفه بكود التتبع الخاص بيه.")}</p>
       </section>
@@ -177,31 +186,31 @@ export default function Customer() {
       </nav>}
       {view==="account"&&(!!session||!!orders.length)&&<section className="card stack">
         <h2>{tr("Session access","الدخول للجلسة")}</h2>
-        <p>{session?tr("Signed in to your customer account.","أنت مسجل الدخول إلى حساب العميل."):
+        <p>{demo&&session?tr("Competition demo customer.","حساب عميل العرض التجريبي."):session?tr("Signed in to your customer account.","أنت مسجل الدخول إلى حساب العميل."):
           tr("You opened orders using private tracking codes.","فتحت الطلبات باستخدام أكواد التتبع الخاصة.")}</p>
         <div className="stack">
           <h3>{tr("Notification preferences","تفضيلات الإشعارات")}</h3>
           <label className="field"><input type="checkbox" defaultChecked onChange={e=>{try{localStorage.setItem("autorax-pref-email",String(e.target.checked));}catch{}}} /> {tr("Receive shipment milestone emails when configured","استلام تحديثات مراحل الشحنة عبر البريد الإلكتروني عند التفعيل")}</label>
           <label className="field"><input type="checkbox" defaultChecked onChange={e=>{try{localStorage.setItem("autorax-pref-delay",String(e.target.checked));}catch{}}} /> {tr("Show delay alerts on my dashboard","عرض تنبيهات التأخير في لوحة المتابعة")}</label>
         </div>
-        <button type="button" className="btn" onClick={()=>void signOut()}>{tr("Close session","إغلاق الجلسة")}</button>
+        {!demo&&<button type="button" className="btn" onClick={()=>void signOut()}>{tr("Close session","إغلاق الجلسة")}</button>}
       </section>}
       {error&&<p role="alert" className="state error">{error}</p>}
-      {!session && <button type="button" className="btn" onClick={()=>setNamed(!named)}>
+      {!demo && !session && <button type="button" className="btn" onClick={()=>setNamed(!named)}>
         {named?tr("Use a private tracking code","استخدم كود التتبع"):tr("Sign in to my orders","سجّل الدخول لطلباتك")}
       </button>}
-      {!session && named && <form className="card stack" onSubmit={e=>{e.preventDefault();void signIn(e.currentTarget)}}>
+      {!demo && !session && named && <form className="card stack" onSubmit={e=>{e.preventDefault();void signIn(e.currentTarget)}}>
         <label className="field">{tr("Username","اسم المستخدم")}<input name="login" autoComplete="username" required/></label>
         <label className="field">{tr("Password","كلمة السر")}<input name="password" type="password" autoComplete="current-password" required/></label>
         <button className="btn" disabled={busy}>{tr("Sign in","دخول")}</button>
       </form>}
       {session&&!orders.length&&<p>{tr("No orders have been linked to this account.","مفيش طلبات مرتبطة بالحساب ده.")}</p>}
-      {(!named && (!orders.length||view==="track"&&seenForm))?<form className="card stack customer-access" onSubmit={e=>{e.preventDefault();void add()}}>
+      {(!demo||!!startKey.current)&&((!named && (!orders.length||view==="track"&&seenForm))?<form className="card stack customer-access" onSubmit={e=>{e.preventDefault();void add()}}>
         <h2>{tr("Open a shipment","افتح شحنة")}</h2>
         <label className="field">{tr("Private tracking code","كود التتبع الخاص")}<input autoComplete="off" type="password"
           dir="ltr" required value={input} onChange={e=>setInput(e.target.value)}/></label>
         <button className="btn" disabled={busy}>{busy?tr("Checking…","جاري التحقق…"):tr("Find order","ابحث عن الطلب")}</button>
-      </form>:!named&&view==="track"&&<button type="button" className="btn customer-add" onClick={()=>setSeenForm(true)}>{tr("Add another order","أضف طلب تاني")} {Icon.arrow}</button>}
+      </form>:!named&&view==="track"&&<button type="button" className="btn customer-add" onClick={()=>setSeenForm(true)}>{tr("Add another order","أضف طلب تاني")} {Icon.arrow}</button>)}
       {!!orders.length&&view!=="account"&&<section className="stack" aria-label={tr("My orders","طلباتي")}>
         {view==="dashboard"&&<div className="customer-metrics">{stats.map(([label,value])=><div key={label}><b>{value.toLocaleString(arabic?"ar-EG":undefined)}</b><span>{label}</span></div>)}</div>}
         {view==="dashboard"&&<section className="card stack" aria-labelledby="customer-checkpoints">

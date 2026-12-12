@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import settings
@@ -20,6 +20,15 @@ def make_engine(url: str):
 
 
 engine = make_engine(settings.database_url)
+
+
+if settings.autorax_mode == "competition_demo" and settings.demo_schema:
+    @event.listens_for(engine, "begin")
+    def set_demo_schema(connection):
+        # Transaction-scoped for pooled/serverless connections. No public-schema fallback.
+        connection.exec_driver_sql("SET LOCAL search_path TO autorax_competition_demo")
+
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

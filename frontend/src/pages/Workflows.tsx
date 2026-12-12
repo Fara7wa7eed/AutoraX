@@ -1,5 +1,6 @@
+import { CompetitionDemo } from "../demo";
 import WorkflowInventory from "./WorkflowInventory";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type AutomationImpact, type OrderProcessingStatus } from "../api/client";
 import { PageHeader, StatusPill, TierBadge, View, fmtDate } from "../components";
@@ -136,6 +137,7 @@ function SourceBar({ title, data, note }: { title: string; data: { records: numb
 }
 
 export default function Workflows() {
+  const demo = useContext(CompetitionDemo);
   const [days, setDays] = useState("30");
   const [shipmentStatus, setShipmentStatus] = useState("");
   const [activityStatus, setActivityStatus] = useState("");
@@ -162,7 +164,7 @@ export default function Workflows() {
           </select>
         </label>
       </div>} />
-    <OrderProcessingCenter />
+    {demo ? <p>External workflow execution is disabled for the competition demo.</p> : <OrderProcessingCenter />}
     <WorkflowInventory />
     <View q={q}>
       {(data) => {

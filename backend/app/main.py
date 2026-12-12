@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import text
 
 from . import errors, migrate
-from .workspace_access import workspace_access
+from .workspace_access import issue_operator_session, workspace_access
 from .config import settings
 from .db import SessionLocal, engine
 from .predictor import get_predictor
@@ -31,10 +31,18 @@ async def lifespan(_app: FastAPI):
         raise RuntimeError("A protected workspace requires distinct workspace and admin secrets of at least 32 characters.")
     if settings.workspace_password and settings.workspace_password == settings.admin_token:
         raise RuntimeError("Workspace access and administrator credentials must differ.")
-    if settings.admin_token == "change-me":
+    if settings.admin_token == "change-me" and settings.autorax_mode != "competition_demo":
         log.warning("ADMIN_TOKEN is set to default 'change-me'; configure a strong secret before deployment")
     # Versioned migrations (database/migrations). A failure stops startup rather than serve on an unknown schema.
+    if settings.autorax_mode == "competition_demo" and settings.demo_schema:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(4417202)"))
+            conn.execute(text("CREATE SCHEMA IF NOT EXISTS autorax_competition_demo"))
     migrate.upgrade(engine)
+    if settings.autorax_mode == "competition_demo":
+        from .competition_demo import seed
+        with SessionLocal() as db:
+            seed(db)
     if settings.autorax_mode == "pilot":
         from .models import Event
         from sqlalchemy import select
@@ -57,7 +65,11 @@ async def lifespan(_app: FastAPI):
         get_predictor()
     except Exception:
         log.exception("Prediction model could not be loaded at startup")
-    yield
+    try:
+        yield
+    finally:
+        if settings.autorax_mode == "competition_demo":
+            engine.dispose()
 
 
 app = FastAPI(title="AutoraX Backend", version="0.1.0", lifespan=lifespan,
@@ -112,8 +124,11 @@ if settings.autorax_mode == "pilot":
 
 
 @app.get("/v1/workspace")
-def workspace():
-    return {"mode": settings.autorax_mode}
+def workspace(operator: bool = False):
+    result = {"mode": settings.autorax_mode}
+    if operator and settings.autorax_mode == "competition_demo":
+        result["operator_session"] = issue_operator_session()
+    return result
 
 
 @app.get("/health", tags=["ops"])
