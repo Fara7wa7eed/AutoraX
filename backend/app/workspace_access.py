@@ -45,6 +45,8 @@ DEMO_PUBLIC = {
     ("POST", "/v1/customer/demo-session"), ("GET", "/v1/customer/orders"),
     ("GET", "/v1/customer/order"), ("POST", "/v1/customer/ask"),
     ("GET", "/v1/customer/support"), ("POST", "/v1/customer/support"),
+    # The source adapter verifies its service credential separately from demo browser sessions.
+    ("POST", "/v1/dispatch/source-movements"),
 }
 
 

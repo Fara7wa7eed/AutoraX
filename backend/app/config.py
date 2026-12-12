@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     autorax_mode: Literal["standard", "local", "pilot", "competition_demo"] = "standard"
     demo_schema: str = ""
+    demo_checkpoint_token_digest: str = ""
     demo_session_key: bytes = b""
     database_url: str = "sqlite:///./autorax_dev.db"
     # Versioned schema migrations, applied at startup (app/migrate.py). Resolved from this file, not the cwd,
@@ -87,6 +88,8 @@ if settings.autorax_mode == "competition_demo":
         autorax_mode="competition_demo",
         database_url=settings.database_url if hosted else f"sqlite:///{Path(demo_storage.name, 'demo.db').as_posix()}",
         demo_schema="autorax_competition_demo" if hosted else "",
+        demo_checkpoint_token_digest=hashlib.sha256(settings.admin_token.encode()).hexdigest()
+        if len(settings.admin_token) >= 32 else "",
         demo_session_key=hashlib.sha256(b"AutoraX competition operator:" + settings.admin_token.encode()).digest()
         if hosted else b"",
         cors_origins=settings.cors_origins,

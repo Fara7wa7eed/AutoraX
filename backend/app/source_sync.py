@@ -1,14 +1,16 @@
 """Authenticated, idempotent operational movement adapter."""
+import hmac
 import json
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .db import get_db
 from .errors import ApiError
 from .models import notices, source_movements, tracking
@@ -33,8 +35,20 @@ class SourceScan(BaseModel):
     incident_reference: str | None = Field(None,min_length=1,max_length=80)
 
 
-@router.post("/v1/dispatch/source-movements", dependencies=[Depends(require_admin)])
+def require_checkpoint_access(x_admin_token: str = Header("")):
+    if settings.autorax_mode != "competition_demo":
+        require_admin(x_admin_token)
+        return
+    expected = settings.demo_checkpoint_token_digest
+    if not expected or not hmac.compare_digest(digest(x_admin_token), expected):
+        raise ApiError(401, "checkpoint_auth", "A checkpoint service credential is required.")
+
+
+@router.post("/v1/dispatch/source-movements", dependencies=[Depends(require_checkpoint_access)])
 def synchronize(scan: SourceScan, db: Session = Depends(get_db)):
+    demo = settings.autorax_mode == "competition_demo"
+    if demo and not scan.event_id.startswith("demo:"):
+        raise ApiError(404, "no_tracking", "Demo order unavailable.")
     if STAGE_SOURCES[scan.stage] != scan.source:
         raise ApiError(422,"stage_source","This source cannot confirm that checkpoint.")
     if scan.inventory_units is not None and scan.source != "warehouse":
@@ -69,7 +83,7 @@ def synchronize(scan: SourceScan, db: Session = Depends(get_db)):
             result = move(scan.event_id, Movement(stage=scan.stage, location=scan.location,
                 due=scan.estimated_delivery or datetime.fromisoformat(row["due"]),strategy=row["strategy"],
                 message=f"Source checkpoint recorded · {scan.stage} · {scan.location} · {occurred.isoformat()}",
-                version=row["version"],email=row["email"]), db, commit=False)
+                version=row["version"],email=None if demo else row["email"]), db, commit=False)
     except IntegrityError:
         existing = db.execute(select(source_movements).where(*key)).mappings().first()
         if existing and existing["payload_hash"] == fingerprint:
