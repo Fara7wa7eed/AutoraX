@@ -3,9 +3,9 @@
 .desk .field,.desk input,.desk select {min-width:0;max-width:100%}
 .dispatch-layout {display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:18px;align-items:start}
 .order-list {max-height:680px;overflow:auto}
-.order-list button,.risk-bars button {background:var(--surface-2);color:var(--ink);padding:14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left}
-.order-list button {width:100%;display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
-.order-list button span:last-child {grid-column:1/-1;color:var(--ink-2)}
+.order-list > button,.risk-bars button {background:var(--surface-2);color:var(--ink);padding:14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left}
+.order-list > button {width:100%;display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.order-list > button span:last-child {grid-column:1/-1;color:var(--ink-2)}
 .desk button[aria-pressed=true] {border-color:var(--accent);background:var(--accent-wash)}
 .risk-bars {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .risk-bars i {display:block;background:var(--tier-high);height:7px;margin-top:12px;border-radius:8px}
@@ -36,3 +36,6 @@
   --accent-wash:#e4efff;
   --shadow:0 12px 28px -20px rgba(13,22,38,.24);
 }
+
+.order-list.order-list-paged {max-height:none;overflow:visible}
+.order-pagination {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0}

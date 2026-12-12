@@ -11,6 +11,7 @@ import "./control-tower.css";
 const stages = ["Factory","Storage in","Storage out","Shipping","Market","Delivered"];
 const plans = ["Monitor","Prioritize packing","Expedite shipping","Arrange pickup"];
 const tiers = ["HIGH","MEDIUM","LOW"];
+const ordersPerPage = 10;
 type Order = {id:string; reference:string; tier:string; priority:string; priority_reason:string; promise_provenance?:{confidence:string}; stage:string; due:string; promised_at:string; location:string; strategy:string; version:number; late:boolean; email:string|null};
 type Change = {reference:string; at:string; stage:string; location:string; state:string};
 type OrderFilter = "all" | "active" | "overdue" | "delivered" | "forecast";
@@ -57,7 +58,17 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
     (!checkpoint||r.stage===checkpoint) &&
     [r.reference,r.location,r.stage].some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
   const filtered=scope.filter(r=>!tier||r.priority===tier);
-  const row=filtered.find(r=>r.id===selected)??filtered[0];
+  const selectedIndex=Math.max(0,filtered.findIndex(r=>r.id===selected));
+  const row=filtered[selectedIndex];
+  const pageStart=Math.floor(selectedIndex/ordersPerPage)*ordersPerPage;
+  const pageEnd=Math.min(pageStart+ordersPerPage,filtered.length);
+  const visibleOrders=filtered.slice(pageStart,pageEnd);
+
+  function selectOrder(id:string) {
+    setSelected(id);
+    setCode("");
+    setMessage("");
+  }
   async function load(){
     try {
       const data=await api<Order[]>("/v1/dispatch/orders",{headers});
@@ -144,8 +155,14 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
           <span>{t} · {counts[i]}</span><i style={{width:100*counts[i]/Math.max(1,scope.length)+"%"}}/></button>)}</div>
         <small>The chart shows operational priority based on the recorded commitment. Predicted risk is shown separately on each order.</small>
       </div>
-      {row?<div className="dispatch-layout"><section className="card order-list"><h2>Orders · {filtered.length}</h2>
-        {filtered.map(r=><button key={r.id} disabled={busy} aria-pressed={r.id===row.id} onClick={()=>{setSelected(r.id);setCode("");setMessage("")}}>
+      {row?<div className="dispatch-layout"><section className="card order-list order-list-paged">
+        <h2>Orders · {filtered.length}</h2>
+        {filtered.length>ordersPerPage&&<div className="order-pagination" aria-label="Order pages">
+          <button className="btn" type="button" disabled={busy||pageStart===0} onClick={()=>selectOrder(filtered[pageStart-ordersPerPage].id)}>Previous</button>
+          <span aria-live="polite">{pageStart+1}–{pageEnd} of {filtered.length}</span>
+          <button className="btn" type="button" disabled={busy||pageEnd===filtered.length} onClick={()=>selectOrder(filtered[pageEnd].id)}>Next</button>
+        </div>}
+        {visibleOrders.map(r=><button key={r.id} disabled={busy} aria-pressed={r.id===row.id} onClick={()=>selectOrder(r.id)}>
           <b>{r.reference}</b><TierBadge tier={r.priority}/><span>{r.late?"Overdue · ":""}{r.stage||"Awaiting first scan"}</span></button>)}</section>
         {view==="copilot"?<form className="card stack" onSubmit={e=>{e.preventDefault();void investigate()}}>
           <h2>Investigate {row.reference}</h2><p>{row.stage} · {row.location}</p>
