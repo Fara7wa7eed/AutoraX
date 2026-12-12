@@ -150,18 +150,23 @@ def ready():
 class SPAStaticFiles(StaticFiles):
     """Unknown non-API paths (client-side routes such as /queue) get index.html, so deep links survive a refresh."""
 
+    async def index_response(self, scope):
+        response = await super().get_response("index.html", scope)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     async def get_response(self, path, scope):
         relative_path = Path(path)
         if relative_path.parts and relative_path.parts[0] in {"v1", "assets"}:
             return await super().get_response(path, scope)
         if "." not in relative_path.name:  # client route, e.g. /events/dataco:row:000036 (':' is not a filename)
-            return await super().get_response("index.html", scope)
+            return await self.index_response(scope)
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as exc:
             if exc.status_code != 404:
                 raise
-            return await super().get_response("index.html", scope)
+            return await self.index_response(scope)
 
 
 # Built dashboard (frontend/dist), mounted last so it never shadows an API route. Absent in tests and local dev.

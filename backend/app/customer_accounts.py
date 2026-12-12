@@ -107,7 +107,12 @@ def start_demo_session(db: Session = Depends(get_db)):
     if settings.autorax_mode != "competition_demo":
         raise ApiError(404, "demo_unavailable", "Demo access is unavailable.")
     from .competition_demo import CUSTOMER_ID
-    return issue_session(db, CUSTOMER_ID)
+    from .tracking import customer
+
+    session = issue_session(db, CUSTOMER_ID)
+    rows = db.execute(select(tracking).join(ownership, ownership.c.event_id == tracking.c.event_id)
+                      .where(ownership.c.customer_id == CUSTOMER_ID).order_by(tracking.c.reference)).mappings()
+    return {**session, "orders": [{"event_id": row["event_id"], "parcel": customer(row, db)} for row in rows]}
 
 
 def issue_session(db, customer_id):

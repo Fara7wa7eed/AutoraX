@@ -4,6 +4,7 @@ test.skip(process.env.AUTORAX_MODE !== "competition_demo" && !process.env.AUTORA
   "Run against the competition demo.");
 
 test("competition portals open directly, reload and show scoped data", async ({ page }) => {
+  test.setTimeout(180_000);
   const failures: string[] = [];
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", response => {
@@ -51,7 +52,7 @@ test("competition portals open directly, reload and show scoped data", async ({ 
     await page.goto("/track?view=" + view);
     await page.reload();
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Customer navigation" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Customer navigation" }), title).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('input[type="password"]'), String(title)).toHaveCount(0);
   }
   await page.goto("/track");

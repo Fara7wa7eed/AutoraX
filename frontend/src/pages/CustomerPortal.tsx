@@ -34,6 +34,7 @@ export default function Customer() {
   const [view]=destination;
   const startKey=useRef(location.hash.slice(1) || (demo ? history.state?.privateTrackingKey ?? "" : ""));
   const authEpoch=useRef(0);
+  const demoStarted=useRef(false);
   const [arabic,setArabic]=useState(false);
   const [session,setSession]=useState("");
   const [named,setNamed]=useState(false);
@@ -122,7 +123,10 @@ export default function Customer() {
   }
 
   useEffect(() => {
-    if (demo && !startKey.current) void signIn();
+    if (demo && !startKey.current && !demoStarted.current) {
+      demoStarted.current=true;
+      void signIn();
+    }
   }, [demo]);
 
   async function signIn(form?:HTMLFormElement) {
@@ -130,12 +134,15 @@ export default function Customer() {
     const attempt=authEpoch.current;
     setBusy(true);setError("");
     try {
-      const auth=await api<{session:string}>(demo ? "/v1/customer/demo-session" : "/v1/customer/session",{method:"POST",json:data});
-      const list=await api<{items:{event_id:string}[]}>("/v1/customer/orders",{headers:{"X-Customer-Session":auth.session}});
-      const entries=await Promise.all(list.items.map(async item=>{
-        const key="account:"+auth.session+":"+encodeURIComponent(item.event_id);
-        return {key,parcel:await order(key)};
-      }));
+      const auth=await api<{session:string; orders?:{event_id:string; parcel:Parcel}[]}>(
+        demo ? "/v1/customer/demo-session" : "/v1/customer/session",{method:"POST",json:data});
+      const keyFor=(eventId:string)=>"account:"+auth.session+":"+encodeURIComponent(eventId);
+      const entries:Access[]=auth.orders ? auth.orders.map(item=>({key:keyFor(item.event_id),parcel:item.parcel})) :
+        await api<{items:{event_id:string}[]}>("/v1/customer/orders",{headers:{"X-Customer-Session":auth.session}})
+          .then(list=>Promise.all(list.items.map(async item=>{
+            const key=keyFor(item.event_id);
+            return {key,parcel:await order(key)};
+          })));
       if(attempt===authEpoch.current){setSession(auth.session);setOrders(entries);setActive(entries[0]?.key??"");setSeenForm(false);}
     } catch(e){if(attempt===authEpoch.current)setError((e as Error).message)}
     finally{if(attempt===authEpoch.current)setBusy(false)}
