@@ -1,0 +1,142 @@
+{
+  "name": "AX-05 Automation Health",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "name": "Every 10 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d7c89e27-ec31-4440-ab86-411fe56b5567",
+      "notes": "Trial budget: runs daily at 07:15 Africa/Cairo; display name retained for compatibility.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "url": "=https://autorax-api.example.invalid/v1/workflows",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Fetch recent workflow runs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "b0bec658-36cb-410f-9722-26d2d4c45f9c",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(x => x.json); const failed = rows.filter(r => r.status === 'failed'); return [{json: {checked_at: new Date().toISOString(), executions_checked: rows.length, failed_count: failed.length, failed_executions: failed.map(r => ({execution_id: r.execution_id, workflow: r.workflow, stage: r.stage, error_code: r.error_code}))}}];"
+      },
+      "name": "Summarize execution health",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        0
+      ],
+      "id": "e06c49ea-31b2-42de-9681-5f9429086e65"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-12 Automation health monitor\", \"status\": \"succeeded\", \"stage\": \"execution_health_checked\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "d3123999-08f1-43bd-8b84-4a45a1646b62",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 10 minutes": {
+      "main": [
+        [
+          {
+            "node": "Fetch recent workflow runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch recent workflow runs": {
+      "main": [
+        [
+          {
+            "node": "Summarize execution health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize execution health": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Africa/Cairo"
+  }
+}

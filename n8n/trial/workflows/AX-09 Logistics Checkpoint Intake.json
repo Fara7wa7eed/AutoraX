@@ -1,0 +1,73 @@
+{
+  "name": "AX-09 Logistics Checkpoint Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "55590d85-299e-4b04-a24e-74e05e6fe52f",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Authenticated source checkpoint",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "55590d85-299e-4b04-a24e-74e05e6fe52f",
+      "id": "d90d5570-6be3-4680-95f7-52ec3e20b6d1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/dispatch/source-movements",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Apply source checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "id": "3724ab2b-ab0f-463a-b1f9-c8084b83b014",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated source checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Apply source checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

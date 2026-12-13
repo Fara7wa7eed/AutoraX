@@ -1,0 +1,201 @@
+cleaned_source_row,scheduled_shipping_days,category_name,customer_segment,department_name,market,order_country,order_region,order_state,order_year,order_month,order_day_of_week,order_hour,product_category_id,product_card_id,product_price,item_quantity,item_discount_rate,shipping_mode
+282,4,Women's Apparel,Consumer,Golf,Africa,Kenia,East Africa,Nairobi,2016,11,5,12,24,502,50.0,5,0.180000007,Standard Class
+651,4,Women's Apparel,Consumer,Golf,LATAM,República Dominicana,Caribbean,Santiago de Chile,2015,1,4,3,24,502,50.0,5,0.01,Standard Class
+2073,4,Girls' Apparel,Consumer,Golf,Europe,Suecia,Northern Europe,Estocolmo,2015,8,0,15,26,572,39.99000168,5,0.090000004,Standard Class
+2866,1,Hockey,Corporate,Fitness,LATAM,Nicaragua,Central America,Estelí,2015,2,1,7,7,135,22.0,3,0.159999996,First Class
+3499,2,Pet Supplies,Consumer,Pet Shop,Pacific Asia,Australia,Oceania,Victoria,2018,1,2,5,72,1359,84.40000153,1,0.029999999,Second Class
+6353,4,Shop By Sport,Home Office,Golf,USCA,Estados Unidos,South of  USA ,Tennessee,2016,7,5,17,29,627,39.99000168,1,0.050000001,Standard Class
+6745,4,Cleats,Home Office,Apparel,Europe,Francia,Western Europe,Isla de Francia,2015,9,4,17,17,365,59.99000168,4,0.07,Standard Class
+6974,2,Video Games,Consumer,Discs Shop,Pacific Asia,India,South Asia,Assam,2018,1,5,1,75,1362,39.75,1,0.200000003,Second Class
+7954,4,Consumer Electronics,Corporate,Technology,Europe,Reino Unido,Northern Europe,Inglaterra,2017,11,2,8,65,1352,252.8800049,1,0.059999999,Standard Class
+9418,4,Cleats,Consumer,Apparel,USCA,Estados Unidos,West of USA ,Washington,2016,5,0,17,17,365,59.99000168,5,0.050000001,Standard Class
+9775,1,Camping & Hiking,Consumer,Fan Shop,Europe,Austria,Western Europe,Carintia,2015,6,2,16,43,957,299.980011,1,0.029999999,First Class
+9791,1,Fishing,Consumer,Fan Shop,Europe,Suecia,Northern Europe,Västra Götaland,2015,6,5,20,45,1004,399.980011,1,0.07,First Class
+10032,4,Cardio Equipment,Corporate,Footwear,LATAM,Nicaragua,Central America,Matagalpa,2015,5,1,7,9,191,99.98999786,4,0.129999995,Standard Class
+10700,4,Shop By Sport,Home Office,Golf,USCA,Canada,Canada,Ontario,2016,12,0,0,29,627,39.99000168,5,0.090000004,Standard Class
+13149,4,Camping & Hiking,Consumer,Fan Shop,Europe,Francia,Western Europe,Isla de Francia,2015,8,5,20,43,957,299.980011,1,0.059999999,Standard Class
+14578,4,Accessories,Corporate,Outdoors,Europe,Francia,Western Europe,Isla de Francia,2015,7,2,12,40,905,24.98999977,4,0.25,Standard Class
+15399,4,Cardio Equipment,Consumer,Footwear,LATAM,Honduras,Central America,Francisco Morazán,2017,2,6,15,9,191,99.98999786,5,0.059999999,Standard Class
+16458,2,Camping & Hiking,Consumer,Fan Shop,Pacific Asia,Irán,South Asia,Kermanshah,2016,12,1,21,43,957,299.980011,1,0.029999999,Second Class
+16818,2,Women's Apparel,Consumer,Golf,LATAM,República Dominicana,Caribbean,Santo Domingo,2017,4,5,12,24,502,50.0,4,0.200000003,Second Class
+17314,4,Women's Apparel,Consumer,Golf,USCA,Estados Unidos,East of USA,Nueva York,2016,8,1,23,24,502,50.0,5,0.050000001,Standard Class
+17490,1,Men's Footwear,Corporate,Apparel,LATAM,República Dominicana,Caribbean,Santo Domingo,2017,3,4,9,18,403,129.9900055,1,0.119999997,First Class
+18082,2,Men's Footwear,Corporate,Apparel,LATAM,Brasil,South America,São Paulo,2017,4,1,4,18,403,129.9900055,1,0.01,Second Class
+18216,2,Camping & Hiking,Corporate,Fan Shop,Pacific Asia,Australia,Oceania,Queensland,2016,3,5,23,43,957,299.980011,1,0.180000007,Second Class
+21001,4,Men's Footwear,Consumer,Apparel,Pacific Asia,Australia,Oceania,Nueva Gales del Sur,2015,11,6,12,18,403,129.9900055,1,0.039999999,Standard Class
+21338,4,Fishing,Consumer,Fan Shop,Pacific Asia,China,Eastern Asia,Jiangsu,2015,12,6,21,45,1004,399.980011,1,0.129999995,Standard Class
+22612,4,Cleats,Consumer,Apparel,USCA,Estados Unidos,West of USA ,Washington,2016,8,0,8,17,365,59.99000168,2,0.200000003,Standard Class
+23251,4,Men's Footwear,Corporate,Apparel,LATAM,México,Central America,Morelos,2015,4,2,11,18,403,129.9900055,1,0.129999995,Standard Class
+23876,4,Cardio Equipment,Corporate,Footwear,Pacific Asia,Myanmar (Birmania),Southeast Asia,Rangún,2015,11,0,0,9,191,99.98999786,2,0.02,Standard Class
+24727,1,Camping & Hiking,Corporate,Fan Shop,Europe,Hungría,Eastern Europe,Budapest,2016,12,6,22,43,957,299.980011,1,0.07,First Class
+25271,1,Cardio Equipment,Corporate,Footwear,Europe,Alemania,Western Europe,Brandenburgo,2015,8,4,3,9,191,99.98999786,2,0.180000007,First Class
+25293,1,Women's Apparel,Corporate,Golf,Europe,Italia,Southern Europe,Lacio,2015,8,0,18,24,502,50.0,2,0.01,First Class
+26188,4,Cardio Equipment,Corporate,Footwear,Pacific Asia,Indonesia,Southeast Asia,Yakarta,2016,1,3,14,9,191,99.98999786,4,0.100000001,Standard Class
+28951,0,Camping & Hiking,Corporate,Fan Shop,Europe,Rusia,Eastern Europe,Arjánguelsk,2016,10,0,10,43,957,299.980011,1,0.059999999,Same Day
+29232,0,Trade-In,Corporate,Outdoors,Pacific Asia,China,Eastern Asia,Liaoning,2016,2,2,0,41,926,15.98999977,5,0.170000002,Same Day
+29325,2,Cleats,Corporate,Apparel,Europe,Italia,Southern Europe,Lombardía,2015,10,4,10,17,365,59.99000168,1,0.119999997,Second Class
+30132,2,Cleats,Corporate,Apparel,Europe,Polonia,Eastern Europe,Silesia,2016,12,3,4,17,365,59.99000168,4,0.170000002,Second Class
+30331,4,Men's Footwear,Home Office,Apparel,LATAM,Chile,South America,Magallanes y Antártica Chilena,2017,3,1,20,18,403,129.9900055,1,0.0,Standard Class
+30452,4,Men's Footwear,Home Office,Apparel,Pacific Asia,India,South Asia,Delhi,2015,11,5,13,18,403,129.9900055,1,0.059999999,Standard Class
+31644,4,Golf Balls,Corporate,Outdoors,USCA,Estados Unidos,South of  USA ,Florida,2016,8,3,20,36,793,14.98999977,4,0.0,Standard Class
+31909,4,Golf Balls,Consumer,Outdoors,Africa,Nigeria,West Africa,Lagos,2016,12,4,17,36,792,14.98999977,4,0.150000006,Standard Class
+32272,4,Golf Gloves,Corporate,Outdoors,Africa,Egipto,North Africa,Alejandría,2016,11,5,20,35,778,24.98999977,1,0.150000006,Standard Class
+32359,0,Golf Gloves,Corporate,Outdoors,Pacific Asia,Indonesia,Southeast Asia,Yakarta,2016,2,6,8,35,778,24.98999977,3,0.059999999,Same Day
+32779,1,Golf Gloves,Consumer,Outdoors,Europe,Francia,Western Europe,Auvernia-Ródano-Alpes,2015,6,5,2,35,775,9.989999771,4,0.039999999,First Class
+35125,4,Shop By Sport,Consumer,Golf,LATAM,Trinidad y Tobago,Caribbean,San Fernando,2017,4,5,0,29,627,39.99000168,4,0.02,Standard Class
+36167,0,Cardio Equipment,Consumer,Footwear,Pacific Asia,Arabia Saudí,West Asia,Meca,2016,11,3,20,9,191,99.98999786,3,0.059999999,Same Day
+37563,2,Cardio Equipment,Consumer,Footwear,Europe,Francia,Western Europe,Países del Loira,2017,7,3,18,9,191,99.98999786,3,0.0,Second Class
+37709,2,Cleats,Consumer,Apparel,Pacific Asia,Australia,Oceania,Queensland,2016,1,1,20,17,365,59.99000168,3,0.07,Second Class
+41813,4,Cleats,Corporate,Apparel,USCA,Estados Unidos,West of USA ,Oregón,2016,5,2,8,17,365,59.99000168,1,0.059999999,Standard Class
+41878,1,Cardio Equipment,Consumer,Footwear,LATAM,México,Central America,Colima,2017,3,2,23,9,191,99.98999786,1,0.059999999,First Class
+42337,1,Men's Footwear,Consumer,Apparel,Pacific Asia,Indonesia,Southeast Asia,Java Occidental,2015,10,2,23,18,403,129.9900055,1,0.180000007,First Class
+44648,0,Cleats,Consumer,Apparel,Europe,Suiza,Western Europe,Vaud,2017,9,5,1,17,365,59.99000168,4,0.039999999,Same Day
+46107,4,Cardio Equipment,Corporate,Footwear,Pacific Asia,China,Eastern Asia,Hebei,2015,12,2,15,9,191,99.98999786,1,0.25,Standard Class
+46931,4,Trade-In,Corporate,Outdoors,LATAM,República Dominicana,Caribbean,Santo Domingo,2015,5,0,1,41,924,15.98999977,2,0.07,Standard Class
+48154,0,Women's Apparel,Corporate,Golf,Europe,Austria,Western Europe,Viena,2017,9,0,19,24,502,50.0,5,0.129999995,Same Day
+48432,2,Camping & Hiking,Corporate,Fan Shop,Europe,Bélgica,Western Europe,Namur,2017,8,2,10,43,957,299.980011,1,0.0,Second Class
+49048,2,Camping & Hiking,Corporate,Fan Shop,Pacific Asia,Indonesia,Southeast Asia,Java Occidental,2016,3,2,4,43,957,299.980011,1,0.029999999,Second Class
+50059,2,Cleats,Corporate,Apparel,USCA,Estados Unidos,East of USA,Massachusetts,2016,8,6,20,17,365,59.99000168,5,0.059999999,Second Class
+51884,2,Men's Golf Clubs,Corporate,Outdoors,Europe,Alemania,Western Europe,Bavaria,2017,8,6,8,30,666,109.9899979,1,0.059999999,Second Class
+52022,4,Men's Golf Clubs,Consumer,Outdoors,Europe,Reino Unido,Northern Europe,Inglaterra,2017,8,4,23,30,647,134.9900055,1,0.100000001,Standard Class
+52028,4,Men's Golf Clubs,Corporate,Outdoors,Europe,Reino Unido,Northern Europe,Inglaterra,2017,8,1,22,30,647,134.9900055,1,0.180000007,Standard Class
+53579,2,Water Sports,Consumer,Fan Shop,Europe,Países Bajos,Western Europe,Holanda Meridional,2017,8,0,7,48,1073,199.9900055,1,0.029999999,Second Class
+57380,4,Women's Apparel,Consumer,Golf,LATAM,República Dominicana,Caribbean,Santo Domingo,2015,5,4,16,24,502,50.0,4,0.090000004,Standard Class
+57614,4,Women's Apparel,Consumer,Golf,Pacific Asia,India,South Asia,Maharashtra,2016,2,6,18,24,502,50.0,4,0.25,Standard Class
+57784,4,Women's Apparel,Consumer,Golf,Africa,SudAfrica,Southern Africa,Gauteng,2016,10,3,18,24,502,50.0,5,0.129999995,Standard Class
+58179,4,Accessories,Consumer,Outdoors,LATAM,México,Central America,Distrito Federal,2017,3,4,19,40,886,24.98999977,5,0.180000007,Standard Class
+58223,4,Cardio Equipment,Consumer,Footwear,Pacific Asia,India,South Asia,Maharashtra,2016,3,2,5,9,191,99.98999786,5,0.129999995,Standard Class
+59318,1,Women's Apparel,Consumer,Golf,USCA,Estados Unidos,West of USA ,California,2016,6,4,22,24,502,50.0,5,0.159999996,First Class
+59403,4,Men's Footwear,Corporate,Apparel,Europe,Hungría,Eastern Europe,Budapest,2016,11,4,6,18,403,129.9900055,1,0.159999996,Standard Class
+59509,4,Women's Apparel,Corporate,Golf,Europe,España,Southern Europe,Madrid,2015,8,2,6,24,502,50.0,1,0.039999999,Standard Class
+59552,4,Women's Apparel,Corporate,Golf,Europe,Francia,Western Europe,Norte-Paso de Calais-Picardía,2015,9,3,22,24,502,50.0,1,0.200000003,Standard Class
+59609,4,Camping & Hiking,Corporate,Fan Shop,Europe,Reino Unido,Northern Europe,Inglaterra,2017,9,6,1,43,957,299.980011,1,0.029999999,Standard Class
+60792,4,Pet Supplies,Corporate,Pet Shop,Pacific Asia,Afganistán,South Asia,Kabul,2018,1,0,8,72,1359,84.40000153,1,0.059999999,Standard Class
+61403,2,Water Sports,Corporate,Fan Shop,Europe,Alemania,Western Europe,Berlín,2015,6,4,0,48,1073,199.9900055,1,0.02,Second Class
+62668,1,Camping & Hiking,Home Office,Fan Shop,Pacific Asia,Filipinas,Southeast Asia,Calabarzón,2015,12,1,7,43,957,299.980011,1,0.029999999,First Class
+64395,2,Women's Apparel,Consumer,Golf,Europe,Austria,Western Europe,Viena,2015,7,1,12,24,502,50.0,1,0.050000001,Second Class
+65875,2,Cardio Equipment,Consumer,Footwear,Europe,Alemania,Western Europe,Hamburgo,2017,9,1,1,9,191,99.98999786,3,0.029999999,Second Class
+65898,2,Cleats,Consumer,Apparel,Europe,Italia,Southern Europe,Véneto,2015,10,6,4,17,365,59.99000168,3,0.119999997,Second Class
+66851,4,Cleats,Corporate,Apparel,Africa,Uganda,East Africa,Kampala,2016,11,1,18,17,365,59.99000168,2,0.07,Standard Class
+67208,4,Cleats,Corporate,Apparel,USCA,Estados Unidos,East of USA,Nueva York,2016,4,1,16,17,365,59.99000168,2,0.119999997,Standard Class
+69003,0,Cleats,Corporate,Apparel,Africa,Egipto,North Africa,Suhaj,2016,12,5,4,17,365,59.99000168,1,0.039999999,Same Day
+70214,4,Hunting & Shooting,Corporate,Fan Shop,USCA,Estados Unidos,South of  USA ,Alabama,2016,6,6,21,44,977,29.98999977,5,0.039999999,Standard Class
+70967,1,Cardio Equipment,Corporate,Footwear,Europe,Alemania,Western Europe,Renania del Norte-Westfalia,2015,6,5,9,9,191,99.98999786,3,0.159999996,First Class
+72778,4,Water Sports,Home Office,Fan Shop,Pacific Asia,Turquía,West Asia,Estambul,2017,1,5,12,48,1073,199.9900055,1,0.25,Standard Class
+73556,4,Water Sports,Consumer,Fan Shop,Pacific Asia,Turquía,West Asia,Ankara,2016,11,2,1,48,1073,199.9900055,1,0.029999999,Standard Class
+75977,1,Water Sports,Consumer,Fan Shop,LATAM,El Salvador,Central America,San Salvador,2015,3,6,19,48,1073,199.9900055,1,0.159999996,First Class
+76571,1,Water Sports,Corporate,Fan Shop,LATAM,Honduras,Central America,Francisco Morazán,2015,1,4,1,48,1073,199.9900055,1,0.159999996,First Class
+76611,4,Water Sports,Consumer,Fan Shop,LATAM,Brasil,South America,São Paulo,2015,1,2,8,48,1073,199.9900055,1,0.25,Standard Class
+76682,4,Water Sports,Consumer,Fan Shop,LATAM,República Dominicana,Caribbean,Santo Domingo,2015,1,4,14,48,1073,199.9900055,1,0.200000003,Standard Class
+76736,4,Water Sports,Consumer,Fan Shop,LATAM,República Dominicana,Caribbean,San Pedro de Macorís,2015,1,0,18,48,1073,199.9900055,1,0.200000003,Standard Class
+76790,2,Water Sports,Corporate,Fan Shop,LATAM,México,Central America,México,2015,1,4,4,48,1073,199.9900055,1,0.200000003,Second Class
+76833,4,Water Sports,Corporate,Fan Shop,LATAM,Honduras,Central America,Atlántida,2015,1,1,0,48,1073,199.9900055,1,0.050000001,Standard Class
+78136,2,Indoor/Outdoor Games,Consumer,Fan Shop,Europe,Francia,Western Europe,Norte-Paso de Calais-Picardía,2017,8,4,13,46,1014,49.97999954,4,0.090000004,Second Class
+79690,4,Water Sports,Consumer,Fan Shop,USCA,Estados Unidos,East of USA,Nueva Jersey,2016,5,6,17,48,1073,199.9900055,1,0.150000006,Standard Class
+80360,1,Water Sports,Home Office,Fan Shop,Pacific Asia,Australia,Oceania,Queensland,2016,3,1,22,48,1073,199.9900055,1,0.200000003,First Class
+80964,1,Water Sports,Consumer,Fan Shop,Pacific Asia,China,Eastern Asia,Guangdong,2016,2,2,21,48,1073,199.9900055,1,0.090000004,First Class
+82583,4,Baby ,Consumer,Apparel,Europe,Francia,Western Europe,Isla de Francia,2017,10,5,14,60,1347,59.08000183,1,0.180000007,Standard Class
+82802,4,Fishing,Consumer,Fan Shop,Europe,Países Bajos,Western Europe,Holanda Septentrional,2015,8,6,8,45,1004,399.980011,1,0.0,Standard Class
+83060,4,Fishing,Consumer,Fan Shop,Europe,Italia,Southern Europe,Liguria,2015,7,5,21,45,1004,399.980011,1,0.150000006,Standard Class
+83562,4,Men's Footwear,Consumer,Apparel,LATAM,Honduras,Central America,Francisco Morazán,2017,4,4,12,18,403,129.9900055,1,0.02,Standard Class
+83896,4,Men's Footwear,Consumer,Apparel,LATAM,México,Central America,Distrito Federal,2015,4,1,0,18,403,129.9900055,1,0.159999996,Standard Class
+85682,4,Men's Footwear,Corporate,Apparel,LATAM,México,Central America,Jalisco,2017,6,1,14,18,403,129.9900055,1,0.180000007,Standard Class
+87727,4,Cleats,Consumer,Apparel,LATAM,México,Central America,Distrito Federal,2017,4,1,10,17,365,59.99000168,1,0.059999999,Standard Class
+89286,4,Women's Apparel,Consumer,Golf,USCA,Estados Unidos,West of USA ,California,2016,6,5,9,24,502,50.0,1,0.170000002,Standard Class
+91258,4,Accessories,Corporate,Outdoors,Pacific Asia,Filipinas,Southeast Asia,Capital Nacional,2016,3,0,15,40,886,24.98999977,1,0.090000004,Standard Class
+91300,4,Fishing,Corporate,Fan Shop,Pacific Asia,Indonesia,Southeast Asia,Java Central,2015,12,3,10,45,1004,399.980011,1,0.119999997,Standard Class
+91919,4,Women's Apparel,Corporate,Golf,Africa,Ruanda,East Africa,Kigali,2016,11,0,7,24,502,50.0,4,0.07,Standard Class
+91954,4,Cleats,Corporate,Apparel,Europe,Francia,Western Europe,Isla de Francia,2017,7,1,2,17,365,59.99000168,4,0.100000001,Standard Class
+92087,4,Cardio Equipment,Corporate,Footwear,Pacific Asia,Irán,South Asia,Kermanshah,2016,12,6,10,9,191,99.98999786,4,0.119999997,Standard Class
+92903,1,Shop By Sport,Corporate,Golf,Africa,Zimbabue,East Africa,Bulawayo,2016,12,6,12,29,627,39.99000168,4,0.150000006,First Class
+93172,4,Camping & Hiking,Consumer,Fan Shop,LATAM,Guatemala,Central America,Guatemala,2017,2,6,19,43,957,299.980011,1,0.25,Standard Class
+93467,4,Electronics,Consumer,Footwear,Pacific Asia,China,Eastern Asia,Heilongjiang,2016,1,1,2,13,278,44.99000168,1,0.07,Standard Class
+95593,4,Women's Apparel,Consumer,Golf,Europe,Italia,Southern Europe,Friuli-Venecia Julia,2015,9,2,16,24,502,50.0,2,0.119999997,Standard Class
+95728,4,Cleats,Consumer,Apparel,LATAM,El Salvador,Central America,San Salvador,2017,3,6,8,17,365,59.99000168,2,0.150000006,Standard Class
+95949,4,Shop By Sport,Home Office,Golf,Pacific Asia,Indonesia,Southeast Asia,Yakarta,2015,11,5,4,29,627,39.99000168,3,0.0,Standard Class
+96597,1,Camping & Hiking,Home Office,Fan Shop,Pacific Asia,Israel,West Asia,Tel Aviv,2016,12,1,10,43,957,299.980011,1,0.07,First Class
+97392,2,Men's Footwear,Home Office,Apparel,Africa,Egipto,North Africa,El Cairo,2016,9,1,6,18,403,129.9900055,1,0.159999996,Second Class
+97915,2,Cleats,Home Office,Apparel,Africa,SudAfrica,Southern Africa,KwaZulu-Natal,2016,11,6,9,17,365,59.99000168,2,0.029999999,Second Class
+98820,4,Indoor/Outdoor Games,Consumer,Fan Shop,Africa,Egipto,North Africa,El Cairo,2016,9,1,5,46,1014,49.97999954,2,0.0,Standard Class
+99293,4,Indoor/Outdoor Games,Corporate,Fan Shop,USCA,Estados Unidos,East of USA,Nueva Jersey,2016,8,3,8,46,1014,49.97999954,1,0.129999995,Standard Class
+99311,1,Indoor/Outdoor Games,Consumer,Fan Shop,USCA,Estados Unidos,West of USA ,Arizona,2016,8,2,13,46,1014,49.97999954,4,0.07,First Class
+99750,4,Indoor/Outdoor Games,Consumer,Fan Shop,USCA,Estados Unidos,East of USA,Pensilvania,2016,7,6,13,46,1014,49.97999954,1,0.170000002,Standard Class
+101232,4,Indoor/Outdoor Games,Corporate,Fan Shop,USCA,Estados Unidos,West of USA ,Nuevo México,2016,5,5,2,46,1014,49.97999954,5,0.07,Standard Class
+102074,2,Water Sports,Corporate,Fan Shop,Pacific Asia,India,South Asia,Punyab,2015,12,0,13,48,1073,199.9900055,1,0.01,Second Class
+103068,1,Water Sports,Consumer,Fan Shop,Europe,Alemania,Western Europe,Renania del Norte-Westfalia,2015,10,0,19,48,1073,199.9900055,1,0.050000001,First Class
+104279,4,Water Sports,Home Office,Fan Shop,Europe,Alemania,Western Europe,Renania del Norte-Westfalia,2015,7,5,6,48,1073,199.9900055,1,0.119999997,Standard Class
+105963,2,Indoor/Outdoor Games,Consumer,Fan Shop,LATAM,El Salvador,Central America,San Salvador,2017,5,4,14,46,1014,49.97999954,3,0.059999999,Second Class
+107486,1,Indoor/Outdoor Games,Consumer,Fan Shop,LATAM,Cuba,Caribbean,Santiago de Cuba,2017,2,5,20,46,1014,49.97999954,4,0.039999999,First Class
+109707,1,Basketball,Consumer,Fitness,Europe,Francia,Western Europe,Isla de Francia,2017,9,3,1,4,61,299.9899902,1,0.039999999,First Class
+110120,1,Women's Apparel,Consumer,Golf,LATAM,México,Central America,Durango,2015,2,6,0,24,502,50.0,1,0.02,First Class
+110301,1,Consumer Electronics,Consumer,Technology,Pacific Asia,Tailandia,Southeast Asia,Bangkok,2017,12,0,21,65,1352,252.8800049,1,0.150000006,First Class
+111433,1,Indoor/Outdoor Games,Consumer,Fan Shop,Africa,SudAfrica,Southern Africa,KwaZulu-Natal,2016,12,2,3,46,1014,49.97999954,4,0.090000004,First Class
+112274,4,Indoor/Outdoor Games,Consumer,Fan Shop,Africa,Egipto,North Africa,El Cairo,2016,11,0,5,46,1014,49.97999954,2,0.129999995,Standard Class
+112638,4,Indoor/Outdoor Games,Consumer,Fan Shop,Africa,Togo,West Africa,Marítima,2016,10,3,0,46,1014,49.97999954,2,0.180000007,Standard Class
+112946,2,Indoor/Outdoor Games,Corporate,Fan Shop,Africa,SudAfrica,Southern Africa,Gauteng,2016,10,1,20,46,1014,49.97999954,5,0.050000001,Second Class
+113069,4,Indoor/Outdoor Games,Consumer,Fan Shop,Pacific Asia,Irak,West Asia,Bagdad,2016,10,2,23,46,1014,49.97999954,2,0.180000007,Standard Class
+114868,4,Indoor/Outdoor Games,Consumer,Fan Shop,LATAM,El Salvador,Central America,San Salvador,2015,1,5,13,46,1014,49.97999954,2,0.200000003,Standard Class
+114991,4,Fishing,Consumer,Fan Shop,Europe,Alemania,Western Europe,Renania del Norte-Westfalia,2017,9,3,3,45,1004,399.980011,1,0.119999997,Standard Class
+115092,4,Fishing,Corporate,Fan Shop,Europe,Italia,Southern Europe,Lombardía,2017,9,5,7,45,1004,399.980011,1,0.029999999,Standard Class
+119153,2,Shop By Sport,Consumer,Golf,USCA,Estados Unidos,East of USA,Nueva York,2016,4,1,5,29,627,39.99000168,2,0.129999995,Second Class
+120144,4,Cleats,Consumer,Apparel,Africa,Egipto,North Africa,El Cairo,2016,11,2,18,17,365,59.99000168,1,0.059999999,Standard Class
+120483,4,Men's Footwear,Consumer,Apparel,Europe,Francia,Western Europe,Isla de Francia,2017,8,3,18,18,403,129.9900055,1,0.25,Standard Class
+122447,2,Children's Clothing,Corporate,Apparel,Europe,Italia,Southern Europe,Lombardía,2017,10,6,15,63,1350,357.1000061,1,0.119999997,Second Class
+123456,4,Fishing,Corporate,Fan Shop,Europe,Finlandia,Northern Europe,Uusimaa,2015,6,1,12,45,1004,399.980011,1,0.029999999,Standard Class
+123905,4,Men's Footwear,Corporate,Apparel,LATAM,México,Central America,Michoacán,2015,4,4,18,18,403,129.9900055,1,0.0,Standard Class
+126219,2,Shop By Sport,Consumer,Golf,Pacific Asia,Turquía,West Asia,Estambul,2016,9,5,20,29,627,39.99000168,5,0.050000001,Second Class
+127405,4,Cardio Equipment,Consumer,Footwear,Pacific Asia,China,Eastern Asia,Sichuan,2015,12,1,16,9,191,99.98999786,1,0.039999999,Standard Class
+127666,4,Crafts,Consumer,Apparel,Pacific Asia,India,South Asia,Guyarat,2017,12,3,5,66,1353,461.480011,1,0.200000003,Standard Class
+130868,1,Indoor/Outdoor Games,Consumer,Fan Shop,USCA,Estados Unidos,West of USA ,California,2016,4,1,20,46,1014,49.97999954,4,0.039999999,First Class
+131200,4,Indoor/Outdoor Games,Corporate,Fan Shop,Pacific Asia,Australia,Oceania,Queensland,2016,3,4,10,46,1014,49.97999954,1,0.029999999,Standard Class
+131402,2,Indoor/Outdoor Games,Consumer,Fan Shop,Pacific Asia,Indonesia,Southeast Asia,Yakarta,2016,3,0,6,46,1014,49.97999954,3,0.170000002,Second Class
+132842,4,Indoor/Outdoor Games,Corporate,Fan Shop,Pacific Asia,India,South Asia,Karnataka,2015,12,4,11,46,1014,49.97999954,1,0.02,Standard Class
+133165,4,Indoor/Outdoor Games,Corporate,Fan Shop,Pacific Asia,China,Eastern Asia,Sichuan,2015,12,3,1,46,1014,49.97999954,2,0.180000007,Standard Class
+134319,4,Men's Footwear,Consumer,Apparel,Pacific Asia,Australia,Oceania,Queensland,2015,12,3,22,18,403,129.9900055,1,0.090000004,Standard Class
+134604,4,Crafts,Consumer,Apparel,Pacific Asia,Australia,Oceania,Tasmania,2017,12,3,0,66,1353,461.480011,1,0.129999995,Standard Class
+136465,4,Tennis & Racquet,Consumer,Fitness,Pacific Asia,Irán,South Asia,Isfahán,2016,8,4,2,6,116,44.99000168,3,0.029999999,Standard Class
+139161,4,Fishing,Corporate,Fan Shop,LATAM,Honduras,Central America,Francisco Morazán,2017,2,2,3,45,1004,399.980011,1,0.150000006,Standard Class
+139654,4,Cleats,Corporate,Apparel,LATAM,México,Central America,Jalisco,2017,6,2,5,17,365,59.99000168,4,0.07,Standard Class
+140201,1,Camping & Hiking,Home Office,Fan Shop,Pacific Asia,Turquía,West Asia,Estambul,2016,10,5,20,43,957,299.980011,1,0.0,First Class
+140386,2,Cardio Equipment,Home Office,Footwear,LATAM,Argentina,South America,Buenos Aires,2015,1,6,1,9,191,99.98999786,1,0.039999999,Second Class
+140594,4,Camping & Hiking,Home Office,Fan Shop,Africa,Mali,West Africa,Bamako,2016,12,5,11,43,957,299.980011,1,0.200000003,Standard Class
+141438,1,Women's Apparel,Home Office,Golf,LATAM,República Dominicana,Caribbean,Santo Domingo,2017,5,0,2,24,502,50.0,2,0.029999999,First Class
+141944,2,Fishing,Home Office,Fan Shop,Europe,Francia,Western Europe,Norte-Paso de Calais-Picardía,2015,7,4,11,45,1004,399.980011,1,0.07,Second Class
+143171,4,Indoor/Outdoor Games,Corporate,Fan Shop,Europe,Alemania,Western Europe,Bavaria,2015,10,4,22,46,1014,49.97999954,4,0.039999999,Standard Class
+143361,1,Indoor/Outdoor Games,Home Office,Fan Shop,Europe,Reino Unido,Northern Europe,Inglaterra,2015,9,0,19,46,1014,49.97999954,4,0.039999999,First Class
+143601,4,Indoor/Outdoor Games,Consumer,Fan Shop,Europe,Noruega,Northern Europe,Oslo,2015,9,4,1,46,1014,49.97999954,3,0.129999995,Standard Class
+143697,4,Indoor/Outdoor Games,Consumer,Fan Shop,Europe,Reino Unido,Northern Europe,Inglaterra,2015,9,5,18,46,1014,49.97999954,3,0.25,Standard Class
+144738,2,Indoor/Outdoor Games,Consumer,Fan Shop,Europe,Alemania,Western Europe,Bremen,2015,7,4,5,46,1014,49.97999954,1,0.050000001,Second Class
+144926,4,Indoor/Outdoor Games,Consumer,Fan Shop,Europe,Alemania,Western Europe,Renania del Norte-Westfalia,2015,7,2,1,46,1014,49.97999954,3,0.25,Standard Class
+145258,1,Fishing,Consumer,Fan Shop,LATAM,México,Central America,Distrito Federal,2017,1,6,14,45,1004,399.980011,1,0.150000006,First Class
+145311,4,Fishing,Consumer,Fan Shop,LATAM,Brasil,South America,São Paulo,2017,1,3,9,45,1004,399.980011,1,0.129999995,Standard Class
+145923,4,Fishing,Corporate,Fan Shop,Pacific Asia,Turquía,West Asia,Usak,2016,12,2,6,45,1004,399.980011,1,0.129999995,Standard Class
+146852,1,Fishing,Home Office,Fan Shop,Europe,Rumania,Eastern Europe,Bra?ov,2016,10,4,13,45,1004,399.980011,1,0.039999999,First Class
+147826,4,Fishing,Corporate,Fan Shop,Pacific Asia,Turquía,West Asia,Sivas,2016,8,2,19,45,1004,399.980011,1,0.059999999,Standard Class
+148521,4,Men's Footwear,Home Office,Apparel,Europe,Alemania,Western Europe,Hamburgo,2017,8,2,11,18,403,129.9900055,1,0.180000007,Standard Class
+149222,4,Music,Home Office,Discs Shop,Pacific Asia,Indonesia,Southeast Asia,Yakarta,2017,11,6,4,71,1358,260.6499939,1,0.07,Standard Class
+150334,4,Electronics,Home Office,Footwear,LATAM,México,Central America,Puebla,2017,3,1,16,13,276,31.98999977,5,0.150000006,Standard Class
+151974,1,Fishing,Consumer,Fan Shop,USCA,Estados Unidos,West of USA ,California,2016,6,6,17,45,1004,399.980011,1,0.25,First Class
+153479,4,Fishing,Consumer,Fan Shop,Pacific Asia,Nueva Zelanda,Oceania,Auckland,2016,3,2,12,45,1004,399.980011,1,0.119999997,Standard Class
+154643,4,Accessories,Consumer,Outdoors,Africa,Zimbabue,East Africa,Bulawayo,2016,10,0,7,40,897,24.98999977,3,0.07,Standard Class
+155363,4,Cardio Equipment,Consumer,Footwear,Pacific Asia,Nueva Zelanda,Oceania,Auckland,2016,3,3,16,9,191,99.98999786,4,0.090000004,Standard Class
+155387,4,Cleats,Consumer,Apparel,Pacific Asia,Turquía,West Asia,Estambul,2016,11,4,20,17,365,59.99000168,4,0.039999999,Standard Class
+155430,4,Women's Apparel,Consumer,Golf,Pacific Asia,Australia,Oceania,Nueva Gales del Sur,2016,1,6,12,24,502,50.0,4,0.100000001,Standard Class
+155986,1,Shop By Sport,Consumer,Golf,Africa,Nigeria,West Africa,Lagos,2016,10,3,23,29,627,39.99000168,1,0.180000007,First Class
+156439,1,Fishing,Consumer,Fan Shop,Pacific Asia,Australia,Oceania,Queensland,2015,11,6,20,45,1004,399.980011,1,0.159999996,First Class
+157101,1,Cleats,Consumer,Apparel,Pacific Asia,Australia,Oceania,Territorio de la Capital Australiana,2016,3,0,2,17,365,59.99000168,5,0.159999996,First Class
+157505,0,Cleats,Consumer,Apparel,LATAM,Brasil,South America,São Paulo,2017,4,0,3,17,365,59.99000168,5,0.150000006,Same Day
+158167,2,Cleats,Consumer,Apparel,USCA,Estados Unidos,West of USA ,California,2016,7,4,12,17,365,59.99000168,1,0.029999999,Second Class
+160034,4,Fishing,Consumer,Fan Shop,LATAM,Argentina,South America,Buenos Aires,2015,4,6,23,45,1004,399.980011,1,0.050000001,Standard Class
+162990,4,Camping & Hiking,Home Office,Fan Shop,LATAM,México,Central America,Jalisco,2015,3,0,22,43,957,299.980011,1,0.150000006,Standard Class
+164237,4,Cleats,Home Office,Apparel,LATAM,Argentina,South America,Mendoza,2015,4,2,5,17,365,59.99000168,3,0.07,Standard Class
+165585,1,Women's Apparel,Home Office,Golf,Pacific Asia,Singapur,Southeast Asia,Singapur,2016,1,6,6,24,502,50.0,3,0.180000007,First Class
+167648,4,Shop By Sport,Home Office,Golf,Pacific Asia,Filipinas,Southeast Asia,Capital Nacional,2016,1,6,8,29,627,39.99000168,2,0.25,Standard Class
+169345,2,Fishing,Home Office,Fan Shop,LATAM,México,Central America,Veracruz,2015,1,6,6,45,1004,399.980011,1,0.07,Second Class
+169603,2,Cleats,Home Office,Apparel,LATAM,México,Central America,Veracruz,2017,3,4,17,17,365,59.99000168,2,0.059999999,Second Class
+171956,4,Shop By Sport,Home Office,Golf,Pacific Asia,Australia,Oceania,Nueva Gales del Sur,2015,12,4,13,29,627,39.99000168,4,0.100000001,Standard Class
+172488,1,Men's Footwear,Consumer,Apparel,USCA,Estados Unidos,South of  USA ,Carolina del Norte,2016,5,1,4,18,403,129.9900055,1,0.159999996,First Class
+173469,4,Men's Footwear,Consumer,Apparel,Europe,Ucrania,Eastern Europe,Ternópil,2016,10,2,18,18,403,129.9900055,1,0.059999999,Standard Class
+174223,4,Camping & Hiking,Consumer,Fan Shop,USCA,Estados Unidos,East of USA,Massachusetts,2016,5,6,10,43,957,299.980011,1,0.0,Standard Class
+174512,4,Women's Apparel,Consumer,Golf,Europe,Italia,Southern Europe,Lombardía,2017,7,1,5,24,502,50.0,3,0.170000002,Standard Class
+176303,1,Accessories,Consumer,Outdoors,Europe,Francia,Western Europe,Languedoc-Rosellón-Mediodía-Pirineos,2015,10,3,21,40,893,24.98999977,4,0.050000001,First Class

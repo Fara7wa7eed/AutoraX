@@ -1,0 +1,61 @@
+services:
+  - type: web
+    name: autorax-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"
+      - key: AUTORAX_MODE
+        value: standard
+      - key: REQUIRE_PRODUCTION_CONFIG
+        value: "true"
+      - key: CHECKPOINT_SOURCE_TOKEN
+        generateValue: true
+      - key: N8N_WEBHOOK_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: WORKSPACE_PASSWORD
+        sync: false
+      - key: BATCH_OPERATOR_TOKEN
+        generateValue: true
+      - key: N8N_AGENT_SECRET
+        generateValue: true
+      - key: PUBLIC_WEB_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LLM_PROVIDER
+        value: none
+      - key: RETRIEVAL_BACKEND
+        value: bm25
+      - key: STATIC_DIR
+        value: ""
+      - key: N8N_KNOWLEDGE_WEBHOOK_URL
+        value: ""
+      - key: MODEL_DIR
+        value: ../artifacts/late_delivery_v1
+      - key: THRESHOLDS_FILE
+        value: ../config/thresholds.yaml
+      - key: POLICY_PARAMS_FILE
+        value: ../config/policy_params.yaml
+      - key: KNOWLEDGE_DIR
+        value: ../knowledge
+      - key: MIGRATIONS_DIR
+        value: ../database/migrations
+      - key: TWIN_DATA_DIR
+        value: ../data/twin_pack
+      - key: REPLAY_CSV
+        value: ../data/samples/dataco_fixture.csv
+      - key: REPLAY_DATA_CLASS
+        value: synthetic_test
+      - key: REPLAY_SOURCE_DATASET
+        value: dataco_fixture_synthetic.csv
+      - key: REPLAY_REMOVED_ROWS
+        value: ""

@@ -78,11 +78,17 @@ def open_case(db, rec, event):
     record(db, rec.recommendation_id, "assigned" if assignee else "awaiting_assignment", "risk-assessment")
 
 
-def decide(db, rec, body, credential, action_index=0):
+def reviewer_identity(db, credential):
     digest = hashlib.sha256((credential or "").encode()).hexdigest()
-    actor = db.scalar(select(reviewers.c.reviewer_id).where(reviewers.c.token_hash == digest))
+    actor = db.scalar(select(reviewers.c.reviewer_id).select_from(reviewers.outerjoin(reviewer_profiles))
+                      .where(reviewers.c.token_hash == digest, func.coalesce(reviewer_profiles.c.available, True)))
     if not actor:
-        raise ApiError(401,"reviewer_required","A reviewer credential is required.")
+        raise ApiError(401, "reviewer_required", "An active reviewer credential is required.")
+    return actor
+
+
+def decide(db, rec, body, credential, action_index=0):
+    actor = reviewer_identity(db, credential)
     action = None
     if body.decision == "approved":
         actions = rec.payload.get("recommended_actions", [])

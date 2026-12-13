@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 
 // End-to-end against the real stack: FastAPI (fresh SQLite, real DataCo replay + data pack) serving the built
 // dashboard on one port. Uses the installed Microsoft Edge, so no browser download is needed. Run `npm run build` first.
+const demoURL = process.env.AUTORAX_DEMO_URL;
 const port = process.env.AUTORAX_TEST_PORT ?? "8010";
 const db = join(tmpdir(), `autorax_e2e_${Date.now()}.db`).split("\\").join("/");
 const python = process.env.AUTORAX_TEST_PYTHON
@@ -13,8 +14,8 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   workers: 1,
-  use: { baseURL: `http://localhost:${port}`, channel: process.env.AUTORAX_TEST_BROWSER ?? "msedge", headless: true },
-  webServer: {
+  use: { baseURL: demoURL ?? `http://localhost:${port}`, channel: process.env.AUTORAX_TEST_BROWSER ?? "msedge", headless: true },
+  webServer: demoURL ? undefined : {
     command: `"${python}" -m uvicorn app.main:app --port ${port}`,
     cwd: "../backend",
     url: `http://localhost:${port}/ready`,

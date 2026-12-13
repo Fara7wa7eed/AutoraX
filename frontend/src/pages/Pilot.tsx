@@ -3,11 +3,16 @@ import { api, type QueueItem, type Page, type ShipmentAnalyzeResult, type Recomm
 import { BrandMark, TierBadge } from "../components";
 import { useApi } from "../hooks";
 
+type ImportRow = { record: number; reference?: string; status: string; tier?: string; errors?: string[] };
+
 export default function Pilot() {
   const [offset, setOffset] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [csvText, setCsvText] = useState("");
+  const [previewedCsv, setPreviewedCsv] = useState("");
+  const [csvRows, setCsvRows] = useState<ImportRow[]>([]);
   const queue = useApi<Page<QueueItem>>("/v1/risk-queue?source=operational_input&limit=20&offset="+offset, 30000);
   const high = useApi<{total:number}>("/v1/risk-queue?source=operational_input&tier=HIGH&limit=1",30000);
   const backlog = useApi<{pending_approvals:number}>("/v1/approval-backlog",30000);
@@ -23,6 +28,39 @@ export default function Pilot() {
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   const [results,setResults] = useState<string[]>([]);
+
+  async function previewCsv(selected: File) {
+    setCsvRows([]);
+    setPreviewedCsv("");
+    setCsvText("");
+    try {
+      if (selected.size > 250_000) throw new Error("Choose a CSV under 250 KB.");
+      await processCsv(await selected.text(), true);
+    } catch (error) { setMessage((error as Error).message); }
+  }
+
+  async function processCsv(value: string, preview: boolean) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const report = await api<{ rows: ImportRow[] }>("/v1/shipments/import-csv", {
+        method: "POST", json: { csv_text: value, preview },
+      });
+      setCsvText(value);
+      setCsvRows(report.rows);
+      setPreviewedCsv(preview ? value : "");
+      if (!preview) {
+        queue.reload();
+        high.reload();
+        backlog.reload();
+        recommendations.reload();
+        setMessage("Import processed. Review the status for each record.");
+      }
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally { setBusy(false); }
+  }
+
   async function assess() {
     if (!file || busy) return;
     setBusy(true);
@@ -67,9 +105,35 @@ export default function Pilot() {
     </section>
     <section className="card stack">
       <h2>Assess shipments</h2>
-      <p>Upload up to 100 shipment records in JSON. Use a unique shipment reference for each order. Records are saved individually.</p>
-      <input aria-label="Shipment JSON" type="file" accept=".json" disabled={busy} onChange={e=>setFile(e.target.files?.[0]??null)}/>
-      <button className="btn" disabled={!file||busy} onClick={()=>void assess()}>{busy?"Assessing…":"Assess and save"}</button>
+      <p>Upload up to 100 records. Give each shipment a unique reference.</p>
+      <p><a href="/samples/operational_shipments.csv" download>Download order CSV template</a></p>
+      <input aria-label="Shipment file" type="file" accept=".csv,.json" disabled={busy} onChange={e=>{
+        const selected = e.target.files?.[0] ?? null;
+        setFile(selected);
+        setCsvText("");
+        setCsvRows([]);
+        setPreviewedCsv("");
+        setMessage("");
+        setResults([]);
+        if (selected?.name.toLowerCase().endsWith(".csv")) void previewCsv(selected);
+      }}/>
+      {file?.name.toLowerCase().endsWith(".json") && <button className="btn" disabled={busy} onClick={()=>void assess()}>{busy?"Assessing…":"Assess and save"}</button>}
+      {csvText && <>
+        <label className="field">Review or correct CSV records
+          <textarea rows={5} value={csvText} disabled={busy} onChange={e=>setCsvText(e.target.value)}/>
+        </label>
+        <div className="btns">
+          <button className="btn" disabled={busy} onClick={()=>void processCsv(csvText, true)}>Validate CSV</button>
+          <button className="btn" disabled={busy || previewedCsv !== csvText || !csvRows.some(row => row.status === "ready")}
+            onClick={()=>void processCsv(csvText, false)}>Assess and save valid records</button>
+        </div>
+      </>}
+      {!!csvRows.length && <ol aria-label="CSV row results">
+        {csvRows.map(row => <li key={row.record}>{row.reference && <b>{row.reference} · </b>}
+          {row.status.replace(/_/g, " ")}{row.tier && ` · ${row.tier}`}
+          {row.errors?.length ? ` · ${row.errors.join("; ")}` : ""}
+        </li>)}
+      </ol>}
       {message && <p role="status">{message}</p>}
       {results.map((line,i)=><div key={i} style={{overflowWrap:"anywhere"}}>{line}</div>)}
     </section>

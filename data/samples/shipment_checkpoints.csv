@@ -1,0 +1,3 @@
+source,external_id,event_id,occurred_at,stage,location,estimated_delivery,inventory_units,capacity_units,incident_reference
+factory,submission-demo-scan-01,REPLACE_WITH_TRACKED_EVENT_ID,2026-12-13T08:00:00+02:00,Factory,Demo assembly center,,,,
+warehouse,submission-demo-scan-02,REPLACE_WITH_TRACKED_EVENT_ID,2026-12-13T09:00:00+02:00,Storage in,Demo Cairo warehouse,,120,200,

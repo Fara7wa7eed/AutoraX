@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
-import type { ModelInfo } from "./api/client";
+import { api, setDemoOperatorSession, setOperatorAuthorization, type ModelInfo } from "./api/client";
+import { CompetitionDemo, ReviewerCredentialRequired } from "./demo";
 import { BrandMark, Icon } from "./components";
 import { useApi } from "./hooks";
 import AdministrationPage from "./pages/Administration";
@@ -35,12 +36,77 @@ import Customer from "./pages/CustomerPortal";
 import OrderIntake from "./pages/Pilot";
 
 export default function App() {
-  if (window.location.pathname === "/welcome") return <Landing/>;
-  if (window.location.pathname === "/track") return <Customer/>;
-  return <Workspace/>;
+  const [demo, setDemo] = useState<boolean>();
+  const [loginRequired, setLoginRequired] = useState(false);
+  const [reviewerCredentialRequired, setReviewerCredentialRequired] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const operator = !["/track", "/welcome", "/"].includes(window.location.pathname);
+    api<{ mode: string; operator_session?: string; operator_login_required: boolean; reviewer_credential_required: boolean }>(operator ? "/v1/workspace?operator=true" : "/v1/workspace").then(
+      ({ mode, operator_session, operator_login_required, reviewer_credential_required }) => {
+        if (!active) return;
+        setDemoOperatorSession(operator_session ?? "");
+        setLoginRequired(operator_login_required);
+        setReviewerCredentialRequired(reviewer_credential_required);
+        setDemo(mode === "competition_demo");
+      },
+      () => { if (active) setDemo(false); },
+    );
+    return () => { active = false; };
+  }, []);
+  const path = window.location.pathname;
+  if (path === "/welcome") return <Landing/>;
+  if (demo === undefined) return <p role="status">Connecting to AutoraX…</p>;
+  if (path !== "/track" && loginRequired && !signedIn) {
+    return <OperatorLogin onLogin={() => setSignedIn(true)}/>;
+  }
+  return <CompetitionDemo.Provider value={demo}><ReviewerCredentialRequired.Provider value={reviewerCredentialRequired}>
+    {path === "/track" ? <Customer/> : demo && path === "/" ? <Landing/> :
+      <Workspace demo={demo} onLogout={signedIn ? () => {
+        setOperatorAuthorization("");
+        setSignedIn(false);
+      } : undefined}/>}
+  </ReviewerCredentialRequired.Provider></CompetitionDemo.Provider>;
 }
 
-function Workspace() {
+function OperatorLogin({ onLogin }: { onLogin: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const credentials = new TextEncoder().encode(`${fields.get("username")}:${fields.get("password")}`);
+    setBusy(true);
+    setError("");
+    try {
+      const authorization = `Basic ${btoa(String.fromCharCode(...credentials))}`;
+      await api("/v1/workspace/operator-session", { headers: { Authorization: authorization } });
+      setOperatorAuthorization(authorization);
+      form.reset();
+      onLogin();
+    } catch {
+      setError("Sign-in failed. Check your workspace credentials and connection.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="content">
+    <h1>Operator sign-in</h1>
+    <form onSubmit={submit}>
+      <p><label>Username <input name="username" autoComplete="username" required maxLength={120}/></label></p>
+      <p><label>Password <input name="password" type="password" autoComplete="current-password" required maxLength={256}/></label></p>
+      <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+    <p><a href="/track">Customer portal</a></p>
+  </main>;
+}
+
+function Workspace({ demo, onLogout }: { demo: boolean; onLogout?: () => void }) {
   const models = useApi<ModelInfo[]>("/v1/models");
   const ready = useApi<{ status: string; database: string }>("/ready", 30_000);
   const pending = useApi<{ pending_approvals: number }>("/v1/approval-backlog", 15_000);
@@ -60,10 +126,11 @@ function Workspace() {
             <BrandMark />
             <div><div className="brand-name">AutoraX</div><div className="brand-sub">Logistics workspace</div></div>
           </div>
+          {onLogout && <button className="btn" onClick={onLogout}>Sign out</button>}
           <nav className="nav" aria-label="Main navigation">
-            {nav("/", "Overview", Icon.overview)}
+            {nav(demo ? "/operator" : "/", "Overview", Icon.overview)}
             {nav("/orders", "All Orders", Icon.queue)}
-            {nav("/import", "Import orders", Icon.queue)}
+            {!demo && nav("/import", "Import orders", Icon.queue)}
             {nav("/queue", "Risk Queue", Icon.queue)}
             {nav("/actions", "Recovery Center", Icon.actions, nPending)}
             {nav("/scenarios", "Digital Twin", Icon.scenarios)}
@@ -93,13 +160,13 @@ function Workspace() {
             <Routes>
               <Route path="/" element={<Overview />} />
               <Route path="/orders" element={<Operator key="orders" view="orders"/>}/>
-              <Route path="/operator" element={<Operator/>}/>
+              <Route path="/operator" element={demo ? <Overview/> : <Operator/>}/>
               <Route path="/priority" element={<Operator key="priority" view="priority"/>}/>
               <Route path="/supply-chain" element={<Operator key="supply" view="supply"/>}/>
               <Route path="/copilot" element={<Operator key="copilot" view="copilot"/>}/>
               <Route path="/communications" element={<Operator key="communications" view="communications"/>}/>
               <Route path="/incidents" element={<AdministrationPage key="incidents" incidents/>}/>
-              <Route path="/import" element={<OrderIntake/>}/>
+              <Route path="/import" element={demo ? <p>Order import is unavailable in the competition demo.</p> : <OrderIntake/>}/>
               <Route path="/queue" element={<RiskQueue />} />
               <Route path="/events/:id" element={<EventDetailPage />} />
               <Route path="/actions" element={<Actions onChange={pending.reload} />} />

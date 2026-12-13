@@ -22,7 +22,10 @@ services:
     environment:
       AUTORAX_MODE: ${AUTORAX_MODE:-standard}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autorax}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autorax}
-      REPLAY_CSV: /data/${REPLAY_FILE:-person1_handoff/02_DataCo_clean_deduplicated.csv}
+      REPLAY_CSV: /data/${REPLAY_FILE:-samples/dataco_fixture.csv}
+      REPLAY_DATA_CLASS: ${REPLAY_DATA_CLASS:-synthetic_test}
+      REPLAY_SOURCE_DATASET: ${REPLAY_SOURCE_DATASET:-dataco_fixture_synthetic.csv}
+      REPLAY_REMOVED_ROWS: "${REPLAY_REMOVED_ROWS:-}"
       REPLAY_SOURCE_DATASET: ${REPLAY_SOURCE_DATASET:-DataCo_clean_ml_dataset.csv}
       REPLAY_DATA_CLASS: ${REPLAY_DATA_CLASS:-real_historical_benchmark}
       REPLAY_REMOVED_ROWS: ${REPLAY_REMOVED_ROWS-53599}
@@ -34,6 +37,10 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
       N8N_APPROVED_KNOWLEDGE_WEBHOOK_URL: ${N8N_APPROVED_KNOWLEDGE_WEBHOOK_URL:-}
       N8N_AGENT_SECRET: ${N8N_AGENT_SECRET:-}
+      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN:-}
+      N8N_TELEGRAM_DISPATCH_WEBHOOK_URL: ${N8N_TELEGRAM_DISPATCH_WEBHOOK_URL:-}
+      N8N_CUSTOMER_EMAIL_WEBHOOK_URL: ${N8N_CUSTOMER_EMAIL_WEBHOOK_URL:-}
+      CHECKPOINT_SOURCE_TOKEN: ${CHECKPOINT_SOURCE_TOKEN:-}
       N8N_CUSTOMER_AGENT_WEBHOOK_URL: ${N8N_CUSTOMER_AGENT_WEBHOOK_URL:-}
       N8N_OPERATOR_AGENT_WEBHOOK_URL: ${N8N_OPERATOR_AGENT_WEBHOOK_URL:-}
       N8N_APPROVAL_FOLLOWUP_WEBHOOK_URL: ${N8N_APPROVAL_FOLLOWUP_WEBHOOK_URL:-}
@@ -51,7 +58,7 @@ services:
       THRESHOLDS_FILE: /config/thresholds.yaml
       POLICY_PARAMS_FILE: /config/policy_params.yaml
       MANAGED_KNOWLEDGE_DIR: /knowledge_managed
-      TWIN_DATA_DIR: /data/pack/autorax_data_layer_v1_1/data  # digital twin (Lane B), simulation inputs
+      TWIN_DATA_DIR: ${TWIN_DATA_DIR:-/data/twin_pack}
       MIGRATIONS_DIR: /database/migrations  # applied at API startup; the image holds only backend/app
       # Optional LLM + embeddings. Empty key -> deterministic policy fallback and BM25 (both fully tested).
       LLM_PROVIDER: ${LLM_PROVIDER:-none}
@@ -75,7 +82,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Optional: docker compose --profile n8n ... up. Import n8n/workflows/*.json in the editor at http://localhost:5678.
+  # Optional: docker compose --profile n8n ... up. Configure the trial exports for the deployed backend before import.
   n8n:
     profiles: ["n8n"]
     image: n8nio/n8n:2.47.7
@@ -84,7 +91,7 @@ services:
       AUTORAX_CHECKPOINT_SHEET_ID: ${AUTORAX_CHECKPOINT_SHEET_ID:-}
       AUTORAX_CHECKPOINT_SHEET_TAB: ${AUTORAX_CHECKPOINT_SHEET_TAB:-Checkpoints}
       AUTORAX_CSV_WORKFLOW: "${AUTORAX_CSV_WORKFLOW:-WF-17}"
-      AUTORAX_CSV_PATH: /data/${REPLAY_FILE:-person1_handoff/02_DataCo_clean_deduplicated.csv}
+      AUTORAX_CSV_PATH: /data/${REPLAY_FILE:-samples/dataco_fixture.csv}
       N8N_RESTRICT_FILE_ACCESS_TO: "${N8N_RESTRICT_FILE_ACCESS_TO:-/data/person1_handoff;/data/samples}"
       AUTORAX_ADMIN_TOKEN: ${ADMIN_TOKEN}
       QDRANT_URL: http://qdrant:6333

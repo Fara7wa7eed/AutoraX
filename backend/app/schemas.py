@@ -34,7 +34,7 @@ class FeaturesV1(BaseModel):
     order_hour: StrictInt = Field(ge=0, le=23)
     product_category_id: StrictInt
     product_card_id: StrictInt
-    product_price: float = Field(ge=0)
+    product_price: float = Field(ge=0, allow_inf_nan=False)
     item_quantity: StrictInt = Field(ge=1)
     item_discount_rate: float = Field(ge=0, le=1)
     shipping_mode: Text

@@ -1,0 +1,186 @@
+{
+  "name": "AX-12 Google Sheets Checkpoint Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "name": "Poll intake sheet every five minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "55385730-88cd-43ce-b140-eef62ff4663d",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "name": "Read checkpoint sheet now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "71a9af9c-1834-46cb-817f-67e95150f9a8"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "SELECT_TRACKING_SHEET",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "name": "Read configured checkpoint sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        256,
+        80
+      ],
+      "id": "a26c19ae-cdcf-48f6-86d2-b3c3e03a65ef",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "AutoraX Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $input.all();\nif (!rows.length || rows.length > 500) throw Error('Supply 1 to 500 rows.');\nconst required = ['source','external_id','event_id','occurred_at','stage','location'];\nconst optional = ['estimated_delivery','inventory_units','capacity_units','incident_reference'];\nreturn rows.map((item,index)=>{\n  const payload = {};\n  for (const field of [...required,...optional]) {\n    const value = item.json[field];\n    if (value === undefined || value === null || String(value).trim() === '') continue;\n    payload[field] = ['inventory_units','capacity_units'].includes(field) ? Number(value) : String(value).trim();\n  }\n  return {json:{row:index+2,payload}};\n});\n"
+      },
+      "name": "Normalize checkpoint fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        80
+      ],
+      "id": "0d6a8d89-579d-4fe6-8a92-da42895828fa"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/dispatch/source-movements",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Submit each checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        80
+      ],
+      "id": "a5fa0166-a721-4452-8bf0-b94efdf28544",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst originals = $('Normalize checkpoint fields').all();\nreturn $input.all().map((item,index)=>({json:{\n  row: originals[index].json.row, external_id: originals[index].json.payload.external_id,\n  http_status:item.json.statusCode, result:item.json.body\n}}));\n"
+      },
+      "name": "Return per-row outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        80
+      ],
+      "id": "a829a92c-a38a-484f-887f-32c73f2fc01d"
+    }
+  ],
+  "connections": {
+    "Poll intake sheet every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Read configured checkpoint sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read configured checkpoint sheet": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize checkpoint fields": {
+      "main": [
+        [
+          {
+            "node": "Submit each checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit each checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Return per-row outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read checkpoint sheet now": {
+      "main": [
+        [
+          {
+            "node": "Read configured checkpoint sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

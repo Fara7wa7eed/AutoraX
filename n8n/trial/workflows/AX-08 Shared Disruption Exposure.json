@@ -1,0 +1,131 @@
+{
+  "name": "AX-08 Shared Disruption Exposure",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Inspect shared exposure",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "80ec2e90-66b9-4ac9-836f-f1ec1fac7c76"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "name": "Every fifteen minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        208
+      ],
+      "id": "fcc9dfe3-4aa4-4dfa-8ced-2cd274dbe91b",
+      "notes": "Trial budget: runs daily at 07:30 Africa/Cairo; display name retained for compatibility.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "url": "=https://autorax-api.example.invalid/v1/recovery/exposure-groups",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Read open exposure groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        96
+      ],
+      "id": "dcf8ebdd-7d3c-4ec3-b3c5-ac604e1770a2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-22 Shared fulfillment exposure\", \"status\": \"succeeded\", \"stage\": \"exposure_groups_{{ $json.group_count }}\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        96
+      ],
+      "id": "cd9f5ff4-3865-42f7-b74f-c2f480dc3d95",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Inspect shared exposure": {
+      "main": [
+        [
+          {
+            "node": "Read open exposure groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every fifteen minutes": {
+      "main": [
+        [
+          {
+            "node": "Read open exposure groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read open exposure groups": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Africa/Cairo"
+  }
+}

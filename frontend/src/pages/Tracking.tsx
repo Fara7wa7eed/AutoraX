@@ -1,5 +1,6 @@
 import DispatchPerformance from "./DispatchPerformance";
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { CompetitionDemo } from "../demo";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { TierBadge } from "../components";
@@ -35,6 +36,7 @@ const operatorViews = {
 export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
   const [title,description]=operatorViews[view];
   const [question,setQuestion]=useState("");
+  const demo = useContext(CompetitionDemo);
   const [secret,setSecret]=useState("");
   const [rows,setRows]=useState<Order[]|null>(null);
   const [selected,setSelected]=useState("");
@@ -69,6 +71,8 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
       } catch {setChangesError(true);}
     } catch(e){setMessage((e as Error).message)}
   }
+  useEffect(() => { if (demo) void load(); }, [demo]);
+
   async function investigate() {
     if (!row || investigating) return;
     setInvestigating(true);
@@ -104,17 +108,17 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
   ];
   return <div className="stack desk">
     <header className="tower-mast">
-      <div className="card-head"><p className="hero-label">Dispatch desk</p>{rows&&<button className="btn" disabled={busy} onClick={()=>{
+      <div className="card-head"><p className="hero-label">Dispatch desk</p>{!demo&&rows&&<button className="btn" disabled={busy} onClick={()=>{
         setSecret("");setRows(null);setChanges(null);setCode("");setMessage("");setInvestigation(null);
       }}>Lock</button>}</div>
       <h1>{title}</h1><p>{description}</p>
       <nav className="tower-shortcuts" aria-label="Operational tools">
-        <Link className="btn" to="/import">Import orders</Link><Link className="btn" to="/actions">Review decisions</Link>
+        {!demo&&<Link className="btn" to="/import">Import orders</Link>}<Link className="btn" to="/actions">Review decisions</Link>
         <Link className="btn" to="/scenarios">Digital Twin</Link><Link className="btn" to="/incidents">Incidents</Link>
         <Link className="btn" to="/workflows">Automation Center</Link>
       </nav>
     </header>
-    {!rows?<form className="card stack" onSubmit={e=>{e.preventDefault();setMessage("");void load()}}>
+    {!rows?demo?<p role="status">Loading demo orders…</p>:<form className="card stack" onSubmit={e=>{e.preventDefault();setMessage("");void load()}}>
       <label className="field">Operator credential<input required type="password" value={secret} onChange={e=>setSecret(e.target.value)}/></label>
       <button className="btn">Open dispatch desk</button></form>:<>
       {(view==="dispatch"||view==="orders"||view==="priority")&&<section className="tower-metrics" aria-label="Filter orders by operational metric">
@@ -162,7 +166,7 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
           <label className="field">Recorded location<input required name="location" maxLength={100} defaultValue={row.location}/></label>
           <label className="field">{row.version ? "Latest delivery estimate" : "Original delivery commitment"} · local time<input required type="datetime-local" name="due" defaultValue={row.due?localDate(row.due):""}/></label>
           <label className="field">Recovery plan<select name="strategy" defaultValue={row.strategy||plans[0]}>{plans.map(p=><option key={p}>{p}</option>)}</select></label></div>
-          <label className="field">Customer email<input type="email" name="email" defaultValue={row.email??""}/></label>
+          {!demo&&<label className="field">Customer email<input type="email" name="email" defaultValue={row.email??""}/></label>}
           <label className="field">Customer update<input required maxLength={400} name="message" placeholder="Explain what changed and what happens next"/></label>
           <button className="btn" type="button" disabled={investigating} onClick={()=>void investigate()}>
             {investigating?"Checking recorded evidence…":"Investigate with AI"}</button>
@@ -178,7 +182,7 @@ export function Operator({view="dispatch"}:{view?:keyof typeof operatorViews}){
           changes.length?<div className="table-wrap"><table><thead><tr><th>Order</th><th>Checkpoint</th><th>Recorded</th><th>Mail state</th></tr></thead><tbody>
             {changes.slice(0,12).map((entry,index)=><tr key={entry.reference+entry.at+index}><td>{entry.reference}</td><td>{entry.stage} · {entry.location}</td>
               <td>{format(entry.at)}</td><td>{entry.state}</td></tr>)}</tbody></table></div>:<p>No customer changes were recorded in this window.</p>}
-        <MailReconciliation credential={secret} onChanged={()=>void load()}/>
+        {!demo&&<MailReconciliation credential={secret} onChanged={()=>void load()}/>}
       </section>}
     </>}
     {message&&<div className="card stack" role="status">{message}{code&&<><code style={{overflowWrap:"anywhere"}}>{code}</code>

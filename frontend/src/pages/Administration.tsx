@@ -1,5 +1,6 @@
 import CustomerAdministration from "./CustomerAdministration";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
+import { CompetitionDemo } from "../demo";
 import { api } from "../api/client";
 import Command from "./Command";
 import RecoveryIncidents from "./RecoveryIncidents";
@@ -9,6 +10,7 @@ interface Reviewer { reviewer_id: string; role: string; region: string; availabl
 interface Administration { reviewers: Reviewer[]; approval_hours: number; reminder_minutes: number; intervention_limit: number }
 
 export default function AdministrationPage({incidents=false}:{incidents?:boolean}) {
+  const demo = useContext(CompetitionDemo);
   const [token, setToken] = useState("");
   const [data, setData] = useState<Administration | null>(null);
   const [notice, setNotice] = useState("");
@@ -37,6 +39,11 @@ export default function AdministrationPage({incidents=false}:{incidents?:boolean
     } catch (error) { setNotice((error as Error).message); }
     finally { setBusy(false); }
   }
+
+  if (demo) return <><PageHeader title={incidents ? "Incident Center" : "Administration"} eyebrow="Operations" />
+    {incidents ? <><Command credential="" owners={[]} /><RecoveryIncidents credential="" /></> :
+      <section className="card"><h2>Competition workspace</h2><p>Customer provisioning and reviewer settings require production administrator access.</p></section>}
+  </>;
 
   return <><PageHeader title={incidents?"Incident Center":"Administration"} eyebrow="Operations" />
     {!data ? <form className="card stack" onSubmit={unlock}>

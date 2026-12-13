@@ -1,0 +1,259 @@
+{
+  "name": "AX-14 Customer Email Updates",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Check customer outbox",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "14b764b3-10f6-453e-b988-061a195231b3"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        208
+      ],
+      "id": "c1885e94-404e-4c0c-ab7e-e2eb44e5e2cf",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/dispatch/mail/claim",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Reserve next update",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        96
+      ],
+      "id": "197db49c-0f32-4798-aefe-f895922d17b7",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Email customer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        496,
+        96
+      ],
+      "id": "45074ea8-b94e-4527-8480-877468d19d43",
+      "webhookId": "be4a3a8e-476d-4cdc-be02-f0a93150a9b6",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "AutoraX Gmail"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/dispatch/mail/{{ $('Reserve next update').first().json.id }}/confirm",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({claim_token: $('Reserve next update').first().json.claim_token,provider_id: $json.id}) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record provider acceptance",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        768,
+        16
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "id": "a066f8d6-fbfb-4dcc-b7a5-8bbec52e05d5",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/dispatch/mail/{{ $('Reserve next update').first().json.id }}/uncertain",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({claim_token: $('Reserve next update').first().json.claim_token}) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Quarantine uncertain email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        768,
+        224
+      ],
+      "id": "57ad6c04-1e29-42b2-be6a-84fa909a78e7",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst job = item?.json ?? {};\nif (!job.id) return [];\nif (!job.claim_token || !job.to || !job.subject || typeof job.text !== 'string') throw new Error('Invalid claimed email job');\nreturn [item];"
+      },
+      "id": "e0dcfb74-4896-4e4f-bbee-799034c54442",
+      "name": "Validate claimed email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autorax-customer-email-dispatch",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "00b44c82-55a8-4ce3-b15f-e2e830e4b8c2",
+      "name": "Authenticated email dispatch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        340
+      ],
+      "webhookId": "fcda3e9f-3770-458d-91a8-2acca02eb4b0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Check customer outbox": {
+      "main": [
+        [
+          {
+            "node": "Reserve next update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve next update": {
+      "main": [
+        [
+          {
+            "node": "Validate claimed email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email customer": {
+      "main": [
+        [
+          {
+            "node": "Record provider acceptance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quarantine uncertain email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Reserve next update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate claimed email": {
+      "main": [
+        [
+          {
+            "node": "Email customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticated email dispatch": {
+      "main": [
+        [
+          {
+            "node": "Reserve next update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

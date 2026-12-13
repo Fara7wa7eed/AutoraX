@@ -1,0 +1,2 @@
+shipment_reference,order_datetime,scheduled_shipping_days,category_name,customer_country,customer_segment,customer_state,department_name,market,order_country,order_region,order_state,order_year,order_month,order_day_of_week,order_hour,product_category_id,product_card_id,product_price,item_quantity,item_discount_rate,shipping_mode,order_name
+SUBMISSION-SYNTHETIC-001,2026-12-13T10:00:00+02:00,4,Sporting Goods,Puerto Rico,Consumer,PR,Fitness,Pacific Asia,Indonesia,Southeast Asia,Java Occidental,2026,12,6,10,73,1360,327.75,1,0.04,Standard Class,Synthetic submission shipment

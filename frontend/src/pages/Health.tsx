@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useModel } from "../App";
-import { apiUrl } from "../api/client";
+import { CompetitionDemo } from "../demo";
+import { apiFetch, apiUrl } from "../api/client";
 import { HBars, PageHeader, Reliability, Stat, TierBadge, View, pct } from "../components";
 import { useApi } from "../hooks";
 
@@ -14,17 +15,38 @@ const MODES = ["Same Day", "First Class", "Second Class", "Standard Class"];
 
 export default function Health() {
   const model = useModel();
+  const demo = useContext(CompetitionDemo);
+  const [exportError, setExportError] = useState("");
   type Cohort = { predictions: number; labeled: number; false_positives: number; false_negatives: number; score_bins: number[] };
   const drift = useApi<{ current: Cohort; previous: Cohort; alert: string | null; model_version: string }>("/v1/models/drift",60000);
   const [days, setDays] = useState("30");
   const report = useApi<{metrics: Record<string,number | null>}>("/v1/recovery/report?days="+days,30000);
   const q = useApi<Evaluation>("/v1/models/evaluation");
+  const csvPath = "/v1/recovery/report?format=csv&days=" + days;
+  async function downloadCsv() {
+    try {
+      const response = await apiFetch(csvPath);
+      if (!response.ok) throw new Error();
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "recovery-report.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setExportError("");
+    } catch {
+      setExportError("The recovery report could not be downloaded.");
+    }
+  }
+
   return (
     <>
       <PageHeader eyebrow="Reporting" title="Performance report"
         sub="A review of how the delivery-risk signal performed on held-out CSV test orders. These results do not describe live shipments or guarantee future delivery outcomes." />
       <section className="card stack"><div className="card-head"><h2>Recovery performance</h2>
-        <a className="btn" href={apiUrl("/v1/recovery/report?format=csv&days=" + days)}>Export CSV</a></div>
+        {demo ? <button className="btn" onClick={() => void downloadCsv()}>Export CSV</button> :
+          <a className="btn" href={apiUrl(csvPath)}>Export CSV</a>}</div>
+        {exportError && <p role="alert">{exportError}</p>}
         <label className="field">Cases opened in the last<select value={days} onChange={(e)=>setDays(e.target.value)}>
           {[7,30,90].map((n)=><option key={n} value={n}>{n} days</option>)}</select></label>
         <View q={report}>{({metrics:m})=><div className="stats">

@@ -1,5 +1,6 @@
+import { CompetitionDemo } from "../demo";
 import WorkflowInventory from "./WorkflowInventory";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type AutomationImpact, type OrderProcessingStatus } from "../api/client";
 import { PageHeader, StatusPill, TierBadge, View, fmtDate } from "../components";
@@ -29,7 +30,7 @@ function OrderProcessingCenter() {
 
   return <section className="card stack" aria-labelledby="order-center-heading">
     <div className="card-head"><div><span className="eyebrow">CSV automation</span><h2 id="order-center-heading">CSV order processing</h2></div>
-      <span className="card-note">Checks for new orders every minute when enabled in n8n</span></div>
+      <span className="card-note">Starts a batch on request</span></div>
     {status.error && !status.data ? <div className="state error">Could not load order progress: {status.error.message}<button className="button" onClick={status.reload}>Try again</button></div> : null}
     {status.data ? <>
       <div className="stats" aria-label="CSV order processing totals">
@@ -135,7 +136,36 @@ function SourceBar({ title, data, note }: { title: string; data: { records: numb
   </div>;
 }
 
+interface TrialBudget {
+  configured: boolean;
+  guard_enabled: boolean;
+  confirmed_used?: number;
+  remaining?: number;
+  reserved?: number;
+  scheduled_remaining?: number;
+  days_remaining?: number;
+  emergency_remaining?: number;
+}
+
+function TrialBudgetSummary() {
+  const budget = useApi<TrialBudget>("/v1/automation/trial-budget", 30_000);
+  return <section className="card stack">
+    <h2>n8n trial allowance</h2>
+    <View q={budget}>{(value) => value.configured
+      ? <dl>
+        <dt>Cloud usage at last reconciliation</dt><dd>{value.confirmed_used} of 1,000</dd>
+        <dt>Remaining at last reconciliation</dt><dd>{value.remaining}</dd>
+        <dt>Backend reservations since reconciliation</dt><dd>{value.reserved}</dd>
+        <dt>Scheduled starts planned</dt><dd>{value.scheduled_remaining}</dd>
+        <dt>Days remaining</dt><dd>{value.days_remaining}</dd>
+        <dt>Emergency reserve remaining</dt><dd>{value.emergency_remaining}</dd>
+      </dl> : <p>Cloud usage and expiry are unverified.{value.guard_enabled && " Backend dispatch is paused until reconciliation."}</p>}
+    </View>
+  </section>;
+}
+
 export default function Workflows() {
+  const demo = useContext(CompetitionDemo);
   const [days, setDays] = useState("30");
   const [shipmentStatus, setShipmentStatus] = useState("");
   const [activityStatus, setActivityStatus] = useState("");
@@ -162,7 +192,8 @@ export default function Workflows() {
           </select>
         </label>
       </div>} />
-    <OrderProcessingCenter />
+    {demo ? <p>External workflow execution is disabled for the competition demo.</p> : <OrderProcessingCenter />}
+    {!demo && <TrialBudgetSummary />}
     <WorkflowInventory />
     <View q={q}>
       {(data) => {
