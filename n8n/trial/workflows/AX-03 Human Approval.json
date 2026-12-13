@@ -1,0 +1,153 @@
+{
+  "name": "AX-03 Human Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "8035f175-ddf8-41b9-8294-79fb35d485ec",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "name": "Approval webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        0
+      ],
+      "webhookId": "8035f175-ddf8-41b9-8294-79fb35d485ec",
+      "id": "1b4a2066-a392-44b9-83f8-dac7915b08b0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/recommendations/' + encodeURIComponent($json.body.recommendation_id) + '/reviews' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Reviewer-Token",
+              "value": "={{ $json.headers[\"x-reviewer-token\"] || \"\" }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({reviewer: \"authenticated\", decision: $json.body.decision, reason: $json.body.reason || null}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Record decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "4e29dffa-d09e-48fd-80eb-e21dd0928bc3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "32506dc7-ff3d-4c8f-bb5f-deb2821ccb9b"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": []
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-6 Human approval\", \"status\": \"succeeded\", \"stage\": \"approval_recorded\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "4e6d871d-e544-4539-9f41-b1c85a87e81f",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Approval webhook": {
+      "main": [
+        [
+          {
+            "node": "Record decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record decision": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

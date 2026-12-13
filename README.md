@@ -1,5 +1,7 @@
 # AutoraX
 
+For the December 13 submission, follow [Deploy AutoraX](DEPLOY_TONIGHT.md), [release status and coverage](docs/submission-audit.md), and the [trial execution plan](n8n/trial/TRIAL_BUDGET.md). The release workflow exports are under `n8n/trial/workflows`.
+
 AI-assisted supply-chain exception management. AutoraX processes configured CSV test orders, assesses delivery risk,
 and prepares policy-grounded recovery recommendations for human review. A separate Digital Twin simulates network
 disruptions and compares recovery strategies. CSV test records and simulations are not current operational shipments;

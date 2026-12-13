@@ -6,12 +6,23 @@ classes: change both together. tests/test_migrations.py fails if they drift apar
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text,
+from sqlalchemy import (JSON, Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Index, Integer, String, Table, Text,
                         UniqueConstraint, text as sql_text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
+
+
+automation_trial_budget = Table("automation_trial_budget", Base.metadata,
+    Column("id", Integer, primary_key=True),
+    Column("expires_at", String(40), nullable=False),
+    Column("operations", Integer, nullable=False),
+    Column("testing", Integer, nullable=False),
+    Column("emergency", Integer, nullable=False),
+    Column("scheduled_remaining", Integer, nullable=False),
+    Column("reserved", Integer, nullable=False),
+)
 
 JSONType = JSON().with_variant(JSONB(), "postgresql")
 
@@ -302,7 +313,6 @@ class WorkerLease(Base):
 from .recovery_schema import define as define_recovery_tables
 reviewers, recovery_cases, handoffs, recovery_history = define_recovery_tables(Base.metadata)
 
-from sqlalchemy import Boolean, Column, Table
 reviewer_profiles = Table("reviewer_profiles", Base.metadata,
     Column("reviewer_id",ForeignKey("recovery_reviewers.reviewer_id"),primary_key=True),
     Column("role",String(32),nullable=False),Column("available",Boolean,nullable=False))

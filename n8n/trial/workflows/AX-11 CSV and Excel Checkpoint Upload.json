@@ -1,0 +1,260 @@
+{
+  "name": "AX-11 CSV and Excel Checkpoint Upload",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9fe46c07-f045-4090-9f0c-3b94deae884c",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {
+          "binaryData": true,
+          "binaryPropertyName": "data"
+        }
+      },
+      "name": "Authenticated spreadsheet upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "9fe46c07-f045-4090-9f0c-3b94deae884c",
+      "id": "8621b4e9-dc2d-468f-946b-041de5a38478",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first();\nconst format = String(input.json.query?.format || '').toLowerCase();\nif (!['csv', 'xlsx'].includes(format)) throw Error('Specify format=csv or format=xlsx.');\nif (!input.binary?.data) throw Error('Upload one raw file body.');\nconst bytes = await this.helpers.getBinaryDataBuffer(0, 'data');\nif (!bytes.length || bytes.length > 2000000) throw Error('Upload a file under 2 MB.');\nreturn [{json:{format}, binary:input.binary}];\n"
+      },
+      "name": "Validate file format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        96
+      ],
+      "id": "701c6cd5-60b4-4a7a-be75-88f62d53b671"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.format }}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "4fe50a68-c89a-4d73-9bf1-68816dc1cac2"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "CSV file?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        96
+      ],
+      "id": "d56f7263-077a-403a-a142-fa91b8d91b6e"
+    },
+    {
+      "parameters": {
+        "options": {
+          "headerRow": true
+        }
+      },
+      "name": "Extract CSV checkpoints",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "ca510a46-c966-4bf8-894d-5c1a4cfa0798"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "name": "Extract Excel checkpoints",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        208
+      ],
+      "id": "a62de92b-3487-415f-ac18-d681f8d841af"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $input.all();\nif (!rows.length || rows.length > 500) throw Error('Supply 1 to 500 rows.');\nconst required = ['source','external_id','event_id','occurred_at','stage','location'];\nconst optional = ['estimated_delivery','inventory_units','capacity_units','incident_reference'];\nreturn rows.map((item,index)=>{\n  const payload = {};\n  for (const field of [...required,...optional]) {\n    const value = item.json[field];\n    if (value === undefined || value === null || String(value).trim() === '') continue;\n    payload[field] = ['inventory_units','capacity_units'].includes(field) ? Number(value) : String(value).trim();\n  }\n  return {json:{row:index+2,payload}};\n});\n"
+      },
+      "name": "Normalize checkpoint fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        96
+      ],
+      "id": "320ea531-69a4-4036-bb9b-497820fb61f3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/dispatch/source-movements",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Submit each checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        96
+      ],
+      "id": "b9de4674-a6d1-4d9a-8ff0-800bfaba87ec",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst originals = $('Normalize checkpoint fields').all();\nreturn $input.all().map((item,index)=>({json:{\n  row: originals[index].json.row, external_id: originals[index].json.payload.external_id,\n  http_status:item.json.statusCode, result:item.json.body\n}}));\n"
+      },
+      "name": "Return per-row outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        96
+      ],
+      "id": "6bd91996-bbf9-44cb-8b8e-95dd45dd8bd8"
+    }
+  ],
+  "connections": {
+    "Authenticated spreadsheet upload": {
+      "main": [
+        [
+          {
+            "node": "Validate file format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate file format": {
+      "main": [
+        [
+          {
+            "node": "CSV file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV file?": {
+      "main": [
+        [
+          {
+            "node": "Extract CSV checkpoints",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Excel checkpoints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CSV checkpoints": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize checkpoint fields": {
+      "main": [
+        [
+          {
+            "node": "Submit each checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit each checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Return per-row outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Excel checkpoints": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import settings
+from .automation_budget import reserve
 from .db import get_db
 from .errors import ApiError
 from .models import Event, notices, tracking, source_movements
@@ -42,11 +43,17 @@ def scope(token, purpose):
     return subject
 
 
+def webhook_headers():
+    if settings.n8n_webhook_token:
+        return {"X-AutoraX-Webhook-Token": settings.n8n_webhook_token}
+    return {"X-AutoraX-Agent": settings.n8n_agent_secret}
+
+
 def invoke(url, subject, purpose, question):
-    if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32:
+    if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32 or not reserve(2):
         return None
     try:
-        response = httpx.post(url, headers={"X-AutoraX-Agent": settings.n8n_agent_secret},
+        response = httpx.post(url, headers=webhook_headers(),
                               json={"scope": issue(subject, purpose), "question": question},
                               timeout=22, follow_redirects=False)
         response.raise_for_status()
@@ -96,6 +103,12 @@ def operator_evidence(x_agent_scope: str = Header(""), db: Session = Depends(get
 @router.post("/v1/dispatch/orders/{event_id}/investigate", dependencies=[Depends(require_admin)])
 def investigate(event_id: str, body: Question, db: Session = Depends(get_db)):
     event = db.get(Event, event_id)
+    if settings.autorax_mode == "competition_demo" and event is not None and event.data_class == "synthetic_test":
+        from .tracking import history
+        updates = history(db, event_id)
+        latest = updates[0] if updates else None
+        checkpoint = f"{latest['stage']} at {latest['location']}." if latest else "No checkpoint has been recorded."
+        return {"answer": f"Demo order {event.source_record_id}. {checkpoint} Review its delivery commitment and compare recovery options in Digital Twin."}
     if event is None or event.data_class != "operational_input":
         raise ApiError(404, "order_unavailable", "Operational order unavailable.")
     answer = invoke(settings.n8n_operator_agent_webhook_url, event_id, "operator", body.question)
@@ -105,10 +118,10 @@ def investigate(event_id: str, body: Question, db: Session = Depends(get_db)):
 
 def approved_knowledge(query, audience):
     url = settings.n8n_approved_knowledge_webhook_url
-    if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32:
+    if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32 or not reserve(2):
         return None
     try:
-        response = httpx.post(url, headers={"X-AutoraX-Agent":settings.n8n_agent_secret},
+        response = httpx.post(url, headers={"X-AutoraX-Agent": settings.n8n_agent_secret},
             json={"query":query,"audience":audience}, timeout=10, follow_redirects=False)
         response.raise_for_status()
         raw = response.json()

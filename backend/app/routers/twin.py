@@ -2,7 +2,7 @@
 
 Never joined with Lane A events. Every response carries data_mode='simulation' and the disclosure.
 """
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Header, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -275,8 +275,10 @@ def list_disruption_recommendations(status: str | None = None, limit: int = 100,
 
 @router.post("/disruptions/recommendations/{recommendation_id}/review")
 def review_disruption_recommendation(recommendation_id: str, body: DisruptionReviewIn,
-                                     db: Session = Depends(get_db)) -> dict:
-    row = db.get(DisruptionRecommendation, recommendation_id)
+                                     db: Session = Depends(get_db),
+                                     x_reviewer_token: str = Header("")) -> dict:
+    from ..config import settings
+    row = db.get(DisruptionRecommendation, recommendation_id, with_for_update=True)
     if row is None:
         raise ApiError(404, "recommendation_not_found", "disruption recommendation not found")
     if row.status != "pending_review":
@@ -295,7 +297,11 @@ def review_disruption_recommendation(recommendation_id: str, body: DisruptionRev
                        "selected_strategy_reason": "Confirmed by the planner for this approval decision."}
     elif body.decision == "rejected":
         row.payload = {**row.payload, "selected_strategy_id": selected}
-    row.status, row.reviewer = body.decision, body.reviewer.strip()
+    reviewer = body.reviewer.strip()
+    if settings.require_production_config:
+        from ..recovery import reviewer_identity
+        reviewer = reviewer_identity(db, x_reviewer_token)
+    row.status, row.reviewer = body.decision, reviewer
     row.review_reason, row.reviewed_at = body.reason, utcnow()
     db.commit()
     follow_up = trigger_approval_followup({"review_type": "digital_twin", "recommendation_id": row.recommendation_id,

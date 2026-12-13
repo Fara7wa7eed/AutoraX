@@ -1,0 +1,144 @@
+{
+  "name": "AX-04 Approval Deadline Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "name": "Every 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0b526d09-971b-4f06-9289-ca670eb413ff",
+      "notes": "Trial budget: runs daily at 07:00 Africa/Cairo; display name retained for compatibility.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://autorax-api.example.invalid/v1/recovery/sweep",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Escalate overdue reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "1825129a-6b2b-4fd9-8e39-4580f4bd513d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://autorax-api.example.invalid/v1/approval-backlog",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Measure approval backlog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        -32
+      ],
+      "id": "cb7eac87-22b5-491e-b2a7-34e8db04f8cb",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"n8n:{{ $execution.id }}\", \"workflow\": \"WF-11 Approval backlog monitor\", \"status\": \"succeeded\", \"stage\": \"approval_backlog_checked\", \"finished_at\": \"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record workflow run succeeded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "9521627c-4365-47bf-a321-0af5557576e6",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Escalate overdue reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate overdue reviews": {
+      "main": [
+        [
+          {
+            "node": "Measure approval backlog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Measure approval backlog": {
+      "main": [
+        [
+          {
+            "node": "Record workflow run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Africa/Cairo"
+  }
+}

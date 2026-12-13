@@ -1,0 +1,158 @@
+{
+  "name": "AX-06 Approved Planning Handoff",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "7bbda6c3-c679-49e0-8a8f-ca0868a20c82",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "name": "Approval follow-up webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7bbda6c3-c679-49e0-8a8f-ca0868a20c82",
+      "id": "5c480920-45cc-4c8a-9262-469414a4f33b",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const approval = $json;\nreturn { json: {\n  ...approval, execution_id: 'approval-followup:' + approval.recommendation_id,\n  workflow: 'AX-06 Approved Planning Handoff', status: 'succeeded',\n  stage: 'planner_follow_up_prepared', finished_at: new Date().toISOString(),\n  execution_performed: false,\n} };\n"
+      },
+      "name": "Prepare planning handoff",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        0
+      ],
+      "id": "d1dd9886-aeb9-4530-a160-9647bf1226ba"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/' + $json.execution_id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\": \"{{ $json.execution_id }}\", \"workflow\": \"{{ $json.workflow }}\", \"status\": \"{{ $json.status }}\", \"stage\": \"{{ $json.stage }}\", \"finished_at\": \"{{ $json.finished_at }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record planning follow-up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "7b6337eb-7a15-4482-906f-4ae7827865b0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status: \"planning_follow_up_prepared\", recommendation_id: $(\"Prepare planning handoff\").first().json.recommendation_id, selected_strategy_id: $(\"Prepare planning handoff\").first().json.selected_strategy_id, execution_performed: false}) }}",
+        "options": {}
+      },
+      "name": "Respond with handoff status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        0
+      ],
+      "id": "4f30f32b-004c-41e1-ade0-1949420ffcb8"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://autorax-api.example.invalid/v1/automation/approved-planning/' + encodeURIComponent($json.body.review_type) + '/' + encodeURIComponent($json.body.recommendation_id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "name": "Read persisted approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        128,
+        176
+      ],
+      "id": "77796279-ee54-4d50-9416-323457703f8d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Approval follow-up webhook": {
+      "main": [
+        [
+          {
+            "node": "Read persisted approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare planning handoff": {
+      "main": [
+        [
+          {
+            "node": "Record planning follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record planning follow-up": {
+      "main": [
+        [
+          {
+            "node": "Respond with handoff status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read persisted approval": {
+      "main": [
+        [
+          {
+            "node": "Prepare planning handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

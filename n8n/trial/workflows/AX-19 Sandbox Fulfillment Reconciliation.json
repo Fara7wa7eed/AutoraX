@@ -1,0 +1,162 @@
+{
+  "name": "AX-19 Sandbox Fulfillment Reconciliation",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Run sandbox reconciliation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        32
+      ],
+      "id": "99a0c5c5-88a9-45b1-868e-67ae46f7adb7"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        272
+      ],
+      "id": "916ccde6-ab19-45ff-9394-83612977d38d",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/recovery/retry-due",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Release due sandbox retries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        112,
+        208
+      ],
+      "id": "177273aa-554c-4b4e-9a29-53a4169558f3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://autorax-api.example.invalid/v1/recovery/sandbox-pending",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Read queued sandbox interventions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        160
+      ],
+      "id": "a37a3909-95df-43eb-b021-92f0e5922d83",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/recovery/handoffs/' + encodeURIComponent($json.intervention_id) + '/sandbox-ack' }}",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Acknowledge sandbox intervention",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        176
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "id": "c0709173-57ac-4e73-86e1-bf2f7e12555e",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Release due sandbox retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release due sandbox retries": {
+      "main": [
+        [
+          {
+            "node": "Read queued sandbox interventions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read queued sandbox interventions": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge sandbox intervention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run sandbox reconciliation": {
+      "main": [
+        [
+          {
+            "node": "Release due sandbox retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

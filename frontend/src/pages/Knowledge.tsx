@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { CompetitionDemo } from "../demo";
+import { useContext, useState } from "react";
 import { api } from "../api/client";
 import { PageHeader } from "../components";
 
@@ -35,6 +36,7 @@ export default function Knowledge() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Exchange[]>([]);
   const [busy, setBusy] = useState(false);
+  const demo = useContext(CompetitionDemo);
   const [adminToken, setAdminToken] = useState("");
 
   async function ask(event: React.FormEvent) {
@@ -47,9 +49,9 @@ export default function Knowledge() {
     let result: Exchange;
     try {
       const operational = adminToken.trim();
-      const route = operational ? "/v1/knowledge/operations-chat" : "/v1/knowledge/n8n-chat";
+      const route = demo ? "/v1/knowledge/answer" : operational ? "/v1/knowledge/operations-chat" : "/v1/knowledge/n8n-chat";
       const response = await api<{ answer: string }>(route, {
-        method: "POST", json: { message: text }, headers: operational ? { "X-Admin-Token": operational } : undefined,
+        method: "POST", json: demo ? { query: text } : { message: text }, headers: operational ? { "X-Admin-Token": operational } : undefined,
       });
       result = { question: text, answer: response.answer };
     } catch (problem) {
@@ -64,11 +66,11 @@ export default function Knowledge() {
 
   return <>
     <PageHeader eyebrow="Knowledge" title="Knowledge assistant"
-      sub="Ask about delivery policy and supply-chain procedures. The n8n assistant searches indexed documents for each question."
-      actions={assistantUrl ? <a className="btn ghost" href={assistantUrl} target="_blank" rel="noreferrer">Open n8n assistant ↗</a> : undefined} />
+      sub="Ask about delivery policy and supply-chain procedures."
+      actions={!demo && assistantUrl ? <a className="btn ghost" href={assistantUrl} target="_blank" rel="noreferrer">Open n8n assistant ↗</a> : undefined} />
     <div className="knowledge-layout">
       <section className="card stack">
-        <div className="card-head"><h2>Ask the knowledge base</h2><span className="pill">n8n</span></div>
+        <div className="card-head"><h2>Ask the knowledge base</h2><span className="pill">{demo ? "Policy" : "n8n"}</span></div>
         <div className="knowledge-messages" aria-live="polite">
           {messages.map((message, index) => <article className="knowledge-exchange" key={index}>
             <strong>{message.question}</strong>
@@ -81,7 +83,7 @@ export default function Knowledge() {
             <textarea value={question} onChange={(event) => setQuestion(event.target.value)} rows={3} maxLength={2000}
               placeholder="What does the policy say about this order?" required />
           </label>
-          <details>
+          {!demo && <details>
             <summary>Operational review access</summary>
             <label className="field">Administrator token
               <input type="password" value={adminToken} onChange={(event) => {
@@ -90,7 +92,7 @@ export default function Knowledge() {
               }} disabled={busy} autoComplete="off" />
             </label>
             <p className="muted small">Authorized reviewers can ask about recorded orders, supplier statistics, and final decisions.</p>
-          </details>
+          </details>}
           <div><button className="btn" disabled={busy || !question.trim()}>{busy ? "Searching…" : "Ask"}</button></div>
         </form>
       </section>

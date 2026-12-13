@@ -1,0 +1,22 @@
+AX-01: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-02: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-03: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-04: imported inactive; admin/inbound credentials standardized where applicable; daily Cairo maintenance interval; node name retained for connections
+AX-05: imported inactive; admin/inbound credentials standardized where applicable; daily Cairo maintenance interval; node name retained for connections
+AX-06: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-07: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled
+AX-08: imported inactive; admin/inbound credentials standardized where applicable; daily Cairo maintenance interval; node name retained for connections
+AX-09: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-10: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled
+AX-11: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-12: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled
+AX-13: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled; manual alert sweep
+AX-14: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled; added authenticated dispatch webhook and empty-claim guard; one email per execution
+AX-15: imported inactive; admin/inbound credentials standardized where applicable; 08:00 Cairo schedule
+AX-16: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-17: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-18: imported inactive; admin/inbound credentials standardized where applicable; existing logic retained
+AX-19: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled; fixed acknowledgment URL expression
+AX-20: imported inactive; admin/inbound credentials standardized where applicable; schedule disabled; use validated feed URL
+
+Trial revision: AX-04 07:00, AX-05 07:15, AX-08 07:30, AX-15 08:00 Africa/Cairo. All other schedules disabled. All workflows inactive. 56 scheduled starts per 14 days. No live tests.

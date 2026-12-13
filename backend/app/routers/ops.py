@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 import httpx
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -132,7 +132,10 @@ def _telegram_message(db: Session, event: Event, prediction: Prediction, recomme
     return "\n".join(lines)
 
 
-def require_admin(x_admin_token: str = Header("")):
+def require_admin(x_admin_token: str = Header(""), request: Request = None):
+    if (settings.autorax_mode == "competition_demo" and request is not None
+            and getattr(request.state, "demo_operator", False)):
+        return
     if not settings.admin_token or settings.admin_token == "change-me" or not hmac.compare_digest(x_admin_token.encode(), settings.admin_token.encode()):
         raise ApiError(401, "unauthorized", "admin token required")
 
@@ -173,6 +176,11 @@ def cursor_state(cursor: str = CursorName, db: Session = Depends(get_db)):
 @router.get("/order-processing/status")
 def order_processing_status(db: Session = Depends(get_db)) -> dict:
     """Summary of the persistent CSV cursor and its actual n8n execution records."""
+    if settings.autorax_mode == "competition_demo":
+        return {"total_available": 0, "processed": 0, "remaining": 0, "failed": 0,
+                "current_execution": None, "last_processing_at": None,
+                "last_batch": {"processed": 0, "tiers": {"LOW": 0, "MEDIUM": 0, "HIGH": 0}, "event_ids": []},
+                "execution_disclosure": "External workflow execution is disabled in the competition demo."}
     ds = replay.load_dataset()
     cur = replay._cursor(db, "incoming_orders", ds)
     db.commit()
@@ -228,7 +236,9 @@ def process_next_orders(batch_size: int = Query(10, ge=1, le=500), db: Session =
     if running:
         raise ApiError(409, "order_processing_running", "An order batch is already processing", {"execution_id": running.execution_id})
     request_options = {}
-    if settings.n8n_order_processing_token_file:
+    if settings.n8n_webhook_token:
+        request_options["headers"] = {"X-AutoraX-Webhook-Token": settings.n8n_webhook_token}
+    elif settings.n8n_order_processing_token_file:
         try:
             token = Path(settings.n8n_order_processing_token_file).read_text(encoding="utf-8").strip()
         except (OSError, UnicodeError) as exc:
@@ -236,6 +246,9 @@ def process_next_orders(batch_size: int = Query(10, ge=1, le=500), db: Session =
         if not token:
             raise ApiError(503, "n8n_credential_unavailable", "The CSV workflow credential is empty.")
         request_options["headers"] = {"X-Admin-Token": token}
+    from ..automation_budget import reserve
+    if not reserve(2):
+        raise ApiError(503, "trial_budget_unavailable", "Trial dispatch paused. CSV progress is saved.")
     try:
         response = httpx.post(settings.n8n_order_processing_webhook_url,
                               json={"batch_size": batch_size}, timeout=20, **request_options)
@@ -248,6 +261,21 @@ def process_next_orders(batch_size: int = Query(10, ge=1, le=500), db: Session =
         result = {"message": response.text[:500]}
     return {"accepted": True, "batch_size": batch_size, "workflow": ORDER_WORKFLOW, "result": result,
             "execution_disclosure": "The workflow records processing results; it does not execute shipment changes."}
+
+
+@router.get("/automation/trial-budget")
+def trial_budget(db: Session = Depends(get_db)) -> dict:
+    from ..automation_budget import report
+    return report(db)
+
+
+from ..automation_budget import TrialSnapshot
+
+
+@router.put("/automation/trial-budget", dependencies=[Depends(require_admin)])
+def reconcile_trial_budget(body: TrialSnapshot, db: Session = Depends(get_db)) -> dict:
+    from ..automation_budget import reconcile
+    return reconcile(db, body)
 
 
 @router.post("/sim/reset", response_model=CursorState, dependencies=[Depends(require_admin)])

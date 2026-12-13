@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AutoraX Historical Shipment Risk Event",
+  "version": "1.0.0",
+  "description": "Shared event envelope for historical DataCo replay -> FastAPI prediction -> n8n routing -> RAG recovery assistant -> database/dashboard. Historical replay is not live shipment tracking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "source_dataset",
+    "source_record_id",
+    "event_type",
+    "data_class",
+    "features"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable idempotency key; deterministic per source record."
+    },
+    "source_dataset": {
+      "type": "string",
+      "const": "DataCo_clean_ml_dataset.csv"
+    },
+    "source_record_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable record locator within this prepared file; not an original business/order ID."
+    },
+    "event_type": {
+      "type": "string",
+      "const": "shipment_risk_check"
+    },
+    "event_time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Null until a full source timestamp is verified. Do not fabricate from date parts without source confirmation."
+    },
+    "data_class": {
+      "type": "string",
+      "enum": [
+        "real_historical_benchmark",
+        "synthetic_test"
+      ]
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheduled_shipping_days",
+        "category_name",
+        "customer_country",
+        "customer_segment",
+        "customer_state",
+        "department_name",
+        "market",
+        "order_country",
+        "order_region",
+        "order_state",
+        "order_year",
+        "order_month",
+        "order_day_of_week",
+        "order_hour",
+        "product_category_id",
+        "product_card_id",
+        "product_price",
+        "item_quantity",
+        "item_discount_rate",
+        "shipping_mode"
+      ],
+      "properties": {
+        "scheduled_shipping_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "customer_country": {
+          "type": "string"
+        },
+        "customer_segment": {
+          "type": "string"
+        },
+        "customer_state": {
+          "type": "string"
+        },
+        "department_name": {
+          "type": "string"
+        },
+        "market": {
+          "type": "string"
+        },
+        "order_country": {
+          "type": "string"
+        },
+        "order_region": {
+          "type": "string"
+        },
+        "order_state": {
+          "type": "string"
+        },
+        "order_year": {
+          "type": "integer"
+        },
+        "order_month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "order_day_of_week": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "order_hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "product_category_id": {
+          "type": "integer"
+        },
+        "product_card_id": {
+          "type": "integer"
+        },
+        "product_price": {
+          "type": "number",
+          "minimum": 0
+        },
+        "item_quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "item_discount_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shipping_mode": {
+          "type": "string"
+        }
+      }
+    },
+    "target_late_delivery": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Offline ground truth only. MUST be omitted from the online prediction request; retained only in evaluation/replay labels."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "data_class": {
+            "const": "real_historical_benchmark"
+          }
+        },
+        "required": [
+          "data_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source_dataset": {
+            "const": "DataCo_clean_ml_dataset.csv"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .db import get_db
 from .errors import ApiError
 from .models import customer_accounts as accounts, customer_orders as ownership, customer_sessions as sessions, tracking
@@ -98,10 +99,27 @@ def sign_in(body:Login, db:Session=Depends(get_db)):
     salt, expected=(row["password_hash"] if row else "0"*32+":"+"0"*128).split(":")
     if not hmac.compare_digest(password_hash(body.password,salt),expected) or row is None:
         raise ApiError(401,"login","The username or password is incorrect.")
+    return issue_session(db, row["customer_id"])
+
+
+@router.post("/v1/customer/demo-session")
+def start_demo_session(db: Session = Depends(get_db)):
+    if settings.autorax_mode != "competition_demo":
+        raise ApiError(404, "demo_unavailable", "Demo access is unavailable.")
+    from .competition_demo import CUSTOMER_ID
+    from .tracking import customer
+
+    session = issue_session(db, CUSTOMER_ID)
+    rows = db.execute(select(tracking).join(ownership, ownership.c.event_id == tracking.c.event_id)
+                      .where(ownership.c.customer_id == CUSTOMER_ID).order_by(tracking.c.reference)).mappings()
+    return {**session, "orders": [{"event_id": row["event_id"], "parcel": customer(row, db)} for row in rows]}
+
+
+def issue_session(db, customer_id):
     raw=secrets.token_urlsafe(32)
     expires=(datetime.now(timezone.utc)+timedelta(hours=8)).isoformat()
     db.execute(delete(sessions).where(sessions.c.expires_at<=now()))
-    db.execute(insert(sessions).values(token_hash=digest(raw),customer_id=row["customer_id"],expires_at=expires))
+    db.execute(insert(sessions).values(token_hash=digest(raw),customer_id=customer_id,expires_at=expires))
     db.commit()
     return {"session":raw,"expires_at":expires}
 

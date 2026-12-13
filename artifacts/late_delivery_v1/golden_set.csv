@@ -1,0 +1,51 @@
+event_id,row_no,scheduled_shipping_days,product_price,item_quantity,item_discount_rate,order_year,order_month,order_day_of_week,order_hour,product_category_id,product_card_id,shipping_mode,market,order_region,order_country,order_state,customer_segment,customer_country,customer_state,department_name,category_name,target_late_delivery,risk_score,tier
+ev_9d789c01ae55d41a,139192,0,399.980011,1,0.059999999,2017,2,6,23,45,1004,Same Day,LATAM,Central America,Nicaragua,Chinandega,Home Office,EE. UU.,FL,Fan Shop,Fishing,1,0.9248961168529359,HIGH
+ev_69e70410dd93ef94,39039,0,50.0,2,0.02,2017,3,4,0,24,502,Same Day,LATAM,South America,Colombia,Antioquía,Corporate,Puerto Rico,PR,Golf,Women's Apparel,0,0.03758378632239132,LOW
+ev_526012ae230208fa,105125,0,49.97999954,4,0.25,2017,6,1,21,46,1014,Same Day,Europe,Northern Europe,Reino Unido,Inglaterra,Corporate,EE. UU.,NJ,Fan Shop,Indoor/Outdoor Games,0,0.9242448381012401,HIGH
+ev_858e0e4cd8e2e313,36083,0,99.98999786,2,0.119999997,2017,3,0,4,9,191,Same Day,LATAM,Caribbean,República Dominicana,Santo Domingo,Consumer,EE. UU.,CA,Footwear,Cardio Equipment,0,0.03768212470682907,LOW
+ev_402e92e0076dbeb3,44760,0,50.0,5,0.07,2017,6,3,19,24,502,Same Day,Europe,Western Europe,Alemania,Berlín,Consumer,EE. UU.,AZ,Golf,Women's Apparel,1,0.9364848631132578,HIGH
+ev_7aeb447359f7d437,71431,0,299.980011,1,0.059999999,2017,1,6,20,43,957,Same Day,LATAM,South America,Brasil,Bahía,Corporate,EE. UU.,PA,Fan Shop,Camping & Hiking,1,0.9102707553782889,HIGH
+ev_646b0337030fda2c,111223,0,49.97999954,3,0.029999999,2017,1,6,13,46,1014,Same Day,Africa,Southern Africa,SudAfrica,Gauteng,Consumer,EE. UU.,NJ,Fan Shop,Indoor/Outdoor Games,1,0.9339288398713252,HIGH
+ev_2bca56e495bb9359,72697,0,199.9900055,1,0.07,2017,1,5,3,48,1073,Same Day,LATAM,Caribbean,República Dominicana,Santo Domingo,Corporate,EE. UU.,CA,Fan Shop,Water Sports,0,0.03559850964497929,LOW
+ev_080b01648dcd6fc6,97164,0,129.9900055,1,0.01,2017,2,4,10,18,403,Same Day,LATAM,Central America,México,Jalisco,Home Office,EE. UU.,NJ,Apparel,Men's Footwear,0,0.03367909815099543,LOW
+ev_90f271be2db14a45,165756,0,129.9900055,1,0.159999996,2017,6,4,23,18,403,Same Day,LATAM,South America,Brasil,Marañón,Home Office,EE. UU.,PA,Apparel,Men's Footwear,1,0.927939687266654,HIGH
+ev_cfb02136569ddc63,110495,0,49.97999954,2,0.02,2017,2,6,21,46,1014,Same Day,LATAM,South America,Colombia,Atlántico,Consumer,Puerto Rico,PR,Fan Shop,Indoor/Outdoor Games,1,0.9390923480175638,HIGH
+ev_c06a3ad86cef7008,96942,1,59.99000168,4,0.119999997,2017,5,0,2,17,365,First Class,LATAM,Caribbean,Haití,Ouest,Home Office,EE. UU.,NY,Apparel,Cleats,1,0.9940264796614874,HIGH
+ev_b5e53635015331fe,165499,1,50.0,2,0.050000001,2017,6,3,1,24,502,First Class,Europe,Northern Europe,Reino Unido,Inglaterra,Home Office,EE. UU.,NJ,Golf,Women's Apparel,1,0.9498353621812379,HIGH
+ev_34aa15e54ab4d765,25804,1,59.99000168,5,0.159999996,2017,2,4,21,17,365,First Class,LATAM,Caribbean,Jamaica,Santa Caterina,Corporate,EE. UU.,TX,Apparel,Cleats,1,0.9534940982760121,HIGH
+ev_87f2c9a0372fc0f3,25657,1,31.98999977,4,0.119999997,2017,4,4,4,37,828,First Class,LATAM,Central America,México,México,Corporate,EE. UU.,CA,Outdoors,Electronics,1,0.9395361988892542,HIGH
+ev_f252958a28772ac2,138359,1,399.980011,1,0.01,2017,4,1,20,45,1004,First Class,LATAM,Caribbean,República Dominicana,Santo Domingo,Consumer,EE. UU.,AZ,Fan Shop,Fishing,1,0.9538912278728022,HIGH
+ev_bd82e219a4cd8739,43462,1,39.99000168,4,0.180000007,2017,4,0,20,29,627,First Class,LATAM,Central America,Nicaragua,Managua,Consumer,EE. UU.,NY,Golf,Shop By Sport,1,0.9387815338583166,HIGH
+ev_5d166283767c68da,145489,1,399.980011,1,0.090000004,2017,1,5,23,45,1004,First Class,Europe,Eastern Europe,Polonia,Pomerania,Corporate,EE. UU.,OR,Fan Shop,Fishing,1,0.9943591221816888,HIGH
+ev_11b65dec2045f3cc,55633,1,199.9900055,1,0.059999999,2017,3,2,19,48,1073,First Class,LATAM,Central America,México,Baja California,Consumer,EE. UU.,NY,Fan Shop,Water Sports,1,0.946925235344422,HIGH
+ev_955baf7ab9750c47,71148,1,50.0,4,0.170000002,2017,2,3,22,24,502,First Class,LATAM,Central America,Panamá,Panamá,Corporate,EE. UU.,MO,Golf,Women's Apparel,1,0.9927844601890874,HIGH
+ev_a587b1b01fa3052f,25347,1,50.0,2,0.200000003,2017,5,6,14,24,502,First Class,LATAM,Central America,Honduras,Cortés,Corporate,EE. UU.,CA,Golf,Women's Apparel,1,0.9591692939910129,HIGH
+ev_0b9c7d3295054795,105698,1,49.97999954,5,0.200000003,2017,5,4,17,46,1014,First Class,LATAM,Central America,México,Coahuila,Corporate,EE. UU.,PA,Fan Shop,Indoor/Outdoor Games,1,0.9880940039222975,HIGH
+ev_1e1d69d9696aac51,43476,1,50.0,4,0.119999997,2017,3,2,22,24,502,First Class,LATAM,Caribbean,Cuba,Santiago de Cuba,Consumer,EE. UU.,TX,Golf,Women's Apparel,1,0.9843441311925784,HIGH
+ev_6cdd249a13e8aaf4,106068,1,49.97999954,3,0.159999996,2017,4,6,15,46,1014,First Class,LATAM,South America,Argentina,Buenos Aires,Home Office,EE. UU.,PA,Fan Shop,Indoor/Outdoor Games,0,0.968701525676193,HIGH
+ev_0763477e9a1c7613,29899,2,59.99000168,2,0.090000004,2017,2,5,10,17,365,Second Class,LATAM,South America,Argentina,Buenos Aires,Corporate,EE. UU.,NY,Apparel,Cleats,0,0.773924314740567,HIGH
+ev_e0302a53036f7e33,166075,2,299.980011,1,0.180000007,2017,6,0,16,43,957,Second Class,LATAM,Central America,El Salvador,San Salvador,Home Office,EE. UU.,TX,Fan Shop,Camping & Hiking,0,0.7415716696272991,HIGH
+ev_cd36f0fdbc323f3b,145660,2,399.980011,1,0.25,2017,1,2,22,45,1004,Second Class,Pacific Asia,West Asia,Turquía,Estambul,Corporate,EE. UU.,CA,Fan Shop,Fishing,0,0.7526763266802188,HIGH
+ev_bbc36e4dfddabf59,7251,2,21.98999977,2,0.180000007,2017,4,5,12,41,917,Second Class,LATAM,South America,Brasil,Río de Janeiro,Consumer,Puerto Rico,PR,Outdoors,Trade-In,0,0.7759254649143362,HIGH
+ev_e577f173e630e347,49832,2,50.0,4,0.02,2017,1,0,10,24,502,Second Class,Pacific Asia,West Asia,Turquía,Adana,Corporate,EE. UU.,CO,Golf,Women's Apparel,1,0.8748427034325121,HIGH
+ev_6e52f16f4043c6ef,119684,2,39.99000168,4,0.119999997,2017,1,2,0,29,627,Second Class,Pacific Asia,West Asia,Turquía,Ankara,Consumer,EE. UU.,MD,Golf,Shop By Sport,1,0.7494906633474335,HIGH
+ev_5506416f4d995b99,107121,2,49.97999954,2,0.050000001,2017,3,4,2,46,1014,Second Class,LATAM,Central America,México,Veracruz,Corporate,EE. UU.,GA,Fan Shop,Indoor/Outdoor Games,1,0.6882393354461919,HIGH
+ev_e66d8e907b1dc1b7,118311,2,299.980011,1,0.150000006,2017,6,2,18,43,957,Second Class,LATAM,South America,Brasil,Marañón,Consumer,EE. UU.,TX,Fan Shop,Camping & Hiking,1,0.8054467009698959,HIGH
+ev_07b23158fdee3936,48694,2,21.98999977,1,0.129999995,2017,3,1,6,41,917,Second Class,LATAM,Central America,México,Nuevo León,Corporate,EE. UU.,GA,Outdoors,Trade-In,1,0.6638728564212133,HIGH
+ev_7809a74a3b98482f,107058,2,49.97999954,3,0.090000004,2017,3,6,23,46,1014,Second Class,LATAM,South America,Brasil,Pernambuco,Consumer,EE. UU.,CO,Fan Shop,Indoor/Outdoor Games,0,0.8282112837625365,HIGH
+ev_006f03d9ac048379,119521,2,50.0,4,0.050000001,2017,6,3,22,24,502,Second Class,Europe,Western Europe,Alemania,Bavaria,Consumer,EE. UU.,NV,Golf,Women's Apparel,1,0.7426127784957002,HIGH
+ev_39c22181c0e4d11e,125479,2,299.980011,1,0.180000007,2017,4,0,10,43,957,Second Class,LATAM,Caribbean,República Dominicana,Santiago de Chile,Consumer,Puerto Rico,PR,Fan Shop,Camping & Hiking,1,0.7882006097921048,HIGH
+ev_2ac36583986468d6,54422,2,199.9900055,1,0.07,2017,6,1,4,48,1073,Second Class,LATAM,South America,Chile,Los Lagos,Consumer,Puerto Rico,PR,Fan Shop,Water Sports,0,0.7780468949385145,HIGH
+ev_dffb88c0d082cad6,138080,4,399.980011,1,0.119999997,2017,4,4,6,45,1004,Standard Class,LATAM,Caribbean,República Dominicana,Santo Domingo,Corporate,Puerto Rico,PR,Fan Shop,Fishing,1,0.3927691333269478,MEDIUM
+ev_5716029031ca69a5,111335,4,49.97999954,4,0.050000001,2017,1,0,0,46,1014,Standard Class,Africa,North Africa,Marruecos,Gran Casablanca,Home Office,EE. UU.,CA,Fan Shop,Indoor/Outdoor Games,0,0.39207279595134004,MEDIUM
+ev_127a8b4cac0506a5,130221,4,39.99000168,4,0.25,2017,4,6,9,29,627,Standard Class,LATAM,South America,Colombia,Santander,Consumer,EE. UU.,CA,Golf,Shop By Sport,0,0.21688350862229114,MEDIUM
+ev_dff46e6a3067cbe1,27780,4,50.0,5,0.07,2017,3,2,12,24,502,Standard Class,LATAM,Caribbean,Trinidad y Tobago,Chaguanas,Corporate,EE. UU.,IL,Golf,Women's Apparel,0,0.4629860115499648,MEDIUM
+ev_48dee16cb2591461,138329,4,399.980011,1,0.07,2017,4,3,23,45,1004,Standard Class,LATAM,Central America,México,Sinaloa,Home Office,EE. UU.,NY,Fan Shop,Fishing,0,0.3915719914119307,MEDIUM
+ev_78bde6f814c3431a,107000,4,49.97999954,1,0.25,2017,3,3,7,46,1014,Standard Class,LATAM,Central America,El Salvador,San Salvador,Consumer,EE. UU.,PA,Fan Shop,Indoor/Outdoor Games,1,0.3382436270467234,MEDIUM
+ev_6c43267d78163d57,45868,4,51.99000168,1,0.200000003,2017,1,4,19,37,823,Standard Class,LATAM,Caribbean,República Dominicana,Santo Domingo,Corporate,EE. UU.,FL,Outdoors,Electronics,0,0.40128633029340716,MEDIUM
+ev_1cd60dd3902968e5,32208,4,179.9900055,1,0.200000003,2017,5,4,8,35,786,Standard Class,LATAM,Central America,Guatemala,Guatemala,Corporate,EE. UU.,CA,Outdoors,Golf Gloves,1,0.4065916397703501,MEDIUM
+ev_52357dd57c4ff63e,163905,4,39.99000168,2,0.07,2017,6,6,0,29,627,Standard Class,LATAM,Central America,México,Distrito Federal,Home Office,EE. UU.,GA,Golf,Shop By Sport,0,0.41005462586182084,MEDIUM
+ev_178c84df099c6504,60014,4,129.9900055,1,0.02,2017,2,2,12,18,403,Standard Class,LATAM,Caribbean,Haití,Ouest,Corporate,EE. UU.,TX,Apparel,Men's Footwear,0,0.3765071637564583,MEDIUM
+ev_f85f1787fa458ba9,15131,4,39.99000168,5,0.170000002,2017,1,1,12,29,627,Standard Class,Africa,North Africa,Egipto,Alejandría,Consumer,EE. UU.,CA,Golf,Shop By Sport,1,0.4047455206867411,MEDIUM
+ev_d3e003ef5d651b94,33809,4,299.980011,1,0.150000006,2017,4,5,11,43,957,Standard Class,LATAM,Central America,México,Coahuila,Consumer,EE. UU.,NC,Fan Shop,Camping & Hiking,0,0.34076361389081977,MEDIUM
+ev_ad5e5fb5f1f1a961,138630,4,399.980011,1,0.02,2017,3,6,14,45,1004,Standard Class,LATAM,Caribbean,Cuba,Guantánamo,Home Office,EE. UU.,CA,Fan Shop,Fishing,1,0.26172199760862497,MEDIUM

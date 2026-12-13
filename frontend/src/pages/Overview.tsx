@@ -18,11 +18,11 @@ export default function Overview() {
     <>
       <PageHeader eyebrow="Delivery operations" title="Operations overview"
         sub="Review late deliveries, choose a recovery plan and keep customers informed."
-        actions={<div className="btns"><Link className="btn" to="/operator">Open dispatch desk {Icon.arrow}</Link>
-          <Link className="btn" to="/administration">Incident response</Link></div>} />
+        actions={<div className="btns"><Link className="btn" to="/orders">Open dispatch desk {Icon.arrow}</Link>
+          <Link className="btn" to="/incidents">Incident response</Link></div>} />
       <View q={recovery}>{(r) => <>
         {r.dispatch && <section className="card dispatch" aria-label="Dispatch control">
-          <div className="card-head"><h2>Dispatch control</h2><Link to="/administration">Manage incidents →</Link></div>
+          <div className="card-head"><h2>Dispatch control</h2><Link to="/incidents">Manage incidents →</Link></div>
           <div className="dispatch-grid">
             <div><strong>{r.dispatch.retry_wait}</strong><b>Scheduled retries</b><span>One due retry per route group per sweep</span></div>
             <div><strong>{r.dispatch.reconcile}</strong><b>Receipt checks</b><span>Paused until delivery is confirmed</span></div>

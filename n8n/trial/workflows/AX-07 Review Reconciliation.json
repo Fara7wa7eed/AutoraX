@@ -1,0 +1,281 @@
+{
+  "name": "AX-07 Review Reconciliation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "a8fbbd5a-cc28-4c11-88ba-fce981ebd4fc",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "name": "Finalized review saved",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a8fbbd5a-cc28-4c11-88ba-fce981ebd4fc",
+      "id": "d381b417-3dd2-41ce-bb90-1111559fddaa",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "name": "Reconcile every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        224
+      ],
+      "id": "fe150cb5-63bb-407a-918b-ab1da21b5ec0",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "name": "Backfill existing reviews",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        448
+      ],
+      "id": "4feef00b-8276-475e-8ef5-ec2e18d0850d"
+    },
+    {
+      "parameters": {
+        "jsCode": "const id = $input.first().json.body?.event_id; return [{json: id ? {event_id: id} : {}}];"
+      },
+      "name": "Read synchronization scope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        224
+      ],
+      "id": "7c2c632a-6311-4886-b200-769741dde594",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://autorax-api.example.invalid/v1/operational-reviews/sync",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($(\"Read synchronization scope\").first().json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Synchronize authoritative review data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        224
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "id": "a658b727-3f81-4ad2-ae79-ce93eaad0c56",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.more_possible }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "More records to backfill?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        224
+      ],
+      "id": "86f6d185-beb3-48ca-93ea-3ae2e924b0ed",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $vars.AUTORAX_TELEGRAM_CHAT_ID }}",
+        "text": "=AutoraX AX-07 review reconciliation failed. Execution: {{ $execution.id }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Send Telegram failure alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        480
+      ],
+      "id": "a7c19648-c7db-4f43-8bb6-18ec08116fe6",
+      "webhookId": "7629b0f3-5d80-4570-868f-536e01a3b173",
+      "credentials": {
+        "telegramApi": {
+          "name": "AutoraX Telegram"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Select the AutoraX Telegram bot credential and configure the alert chat before publishing."
+    },
+    {
+      "parameters": {
+        "errorMessage": "AX-07 review reconciliation failed."
+      },
+      "name": "Mark execution failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        384
+      ],
+      "id": "705d2af9-7260-4069-87df-5628b982b82a"
+    }
+  ],
+  "connections": {
+    "Finalized review saved": {
+      "main": [
+        [
+          {
+            "node": "Read synchronization scope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read synchronization scope": {
+      "main": [
+        [
+          {
+            "node": "Synchronize authoritative review data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synchronize authoritative review data": {
+      "main": [
+        [
+          {
+            "node": "More records to backfill?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More records to backfill?": {
+      "main": [
+        [
+          {
+            "node": "Synchronize authoritative review data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reconcile every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Read synchronization scope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backfill existing reviews": {
+      "main": [
+        [
+          {
+            "node": "Read synchronization scope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram failure alert": {
+      "main": [
+        [
+          {
+            "node": "Mark execution failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

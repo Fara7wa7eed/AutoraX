@@ -1,0 +1,238 @@
+node_id,node_type,node_name,region_id,source_type
+yc:supplier:001,supplier,Supplier 1,REG-01,observed_label
+yc:supplier:002,supplier,Supplier 1,REG-02,observed_label
+yc:supplier:003,supplier,Supplier 1,REG-03,observed_label
+yc:supplier:004,supplier,Supplier 1,REG-04,observed_label
+yc:supplier:005,supplier,Supplier 1,REG-05,observed_label
+yc:supplier:006,supplier,Supplier 2,REG-01,observed_label
+yc:supplier:007,supplier,Supplier 2,REG-02,observed_label
+yc:supplier:008,supplier,Supplier 2,REG-03,observed_label
+yc:supplier:009,supplier,Supplier 2,REG-04,observed_label
+yc:supplier:010,supplier,Supplier 2,REG-05,observed_label
+yc:supplier:011,supplier,Supplier 3,REG-01,observed_label
+yc:supplier:012,supplier,Supplier 3,REG-02,observed_label
+yc:supplier:013,supplier,Supplier 3,REG-03,observed_label
+yc:supplier:014,supplier,Supplier 3,REG-04,observed_label
+yc:supplier:015,supplier,Supplier 3,REG-05,observed_label
+yc:supplier:016,supplier,Supplier 4,REG-01,observed_label
+yc:supplier:017,supplier,Supplier 4,REG-02,observed_label
+yc:supplier:018,supplier,Supplier 4,REG-03,observed_label
+yc:supplier:019,supplier,Supplier 4,REG-04,observed_label
+yc:supplier:020,supplier,Supplier 4,REG-05,observed_label
+yc:supplier:021,supplier,Supplier 5,REG-01,observed_label
+yc:supplier:022,supplier,Supplier 5,REG-02,observed_label
+yc:supplier:023,supplier,Supplier 5,REG-03,observed_label
+yc:supplier:024,supplier,Supplier 5,REG-04,observed_label
+yc:supplier:025,supplier,Supplier 5,REG-05,observed_label
+syn:supplier:ALT-001,supplier,Synthetic Backup Supplier 001,REG-03,synthetic_assumption
+syn:supplier:ALT-002,supplier,Synthetic Backup Supplier 002,REG-04,synthetic_assumption
+syn:supplier:ALT-013,supplier,Synthetic Backup Supplier 003,REG-05,synthetic_assumption
+syn:supplier:ALT-024,supplier,Synthetic Backup Supplier 004,REG-01,synthetic_assumption
+syn:supplier:ALT-035,supplier,Synthetic Backup Supplier 005,REG-02,synthetic_assumption
+syn:supplier:ALT-046,supplier,Synthetic Backup Supplier 006,REG-03,synthetic_assumption
+syn:supplier:ALT-057,supplier,Synthetic Backup Supplier 007,REG-04,synthetic_assumption
+syn:supplier:ALT-068,supplier,Synthetic Backup Supplier 008,REG-05,synthetic_assumption
+syn:supplier:ALT-079,supplier,Synthetic Backup Supplier 009,REG-01,synthetic_assumption
+syn:supplier:ALT-090,supplier,Synthetic Backup Supplier 010,REG-02,synthetic_assumption
+syn:supplier:ALT-003,supplier,Synthetic Backup Supplier 011,REG-03,synthetic_assumption
+syn:supplier:ALT-004,supplier,Synthetic Backup Supplier 012,REG-04,synthetic_assumption
+syn:supplier:ALT-005,supplier,Synthetic Backup Supplier 013,REG-05,synthetic_assumption
+syn:supplier:ALT-006,supplier,Synthetic Backup Supplier 014,REG-01,synthetic_assumption
+syn:supplier:ALT-007,supplier,Synthetic Backup Supplier 015,REG-02,synthetic_assumption
+syn:supplier:ALT-008,supplier,Synthetic Backup Supplier 016,REG-03,synthetic_assumption
+syn:supplier:ALT-009,supplier,Synthetic Backup Supplier 017,REG-04,synthetic_assumption
+syn:supplier:ALT-010,supplier,Synthetic Backup Supplier 018,REG-05,synthetic_assumption
+syn:supplier:ALT-011,supplier,Synthetic Backup Supplier 019,REG-01,synthetic_assumption
+syn:supplier:ALT-012,supplier,Synthetic Backup Supplier 020,REG-02,synthetic_assumption
+syn:supplier:ALT-014,supplier,Synthetic Backup Supplier 021,REG-03,synthetic_assumption
+syn:supplier:ALT-015,supplier,Synthetic Backup Supplier 022,REG-04,synthetic_assumption
+syn:supplier:ALT-016,supplier,Synthetic Backup Supplier 023,REG-05,synthetic_assumption
+syn:supplier:ALT-017,supplier,Synthetic Backup Supplier 024,REG-01,synthetic_assumption
+syn:supplier:ALT-018,supplier,Synthetic Backup Supplier 025,REG-02,synthetic_assumption
+syn:supplier:ALT-019,supplier,Synthetic Backup Supplier 026,REG-03,synthetic_assumption
+syn:supplier:ALT-020,supplier,Synthetic Backup Supplier 027,REG-04,synthetic_assumption
+syn:supplier:ALT-021,supplier,Synthetic Backup Supplier 028,REG-05,synthetic_assumption
+syn:supplier:ALT-022,supplier,Synthetic Backup Supplier 029,REG-01,synthetic_assumption
+syn:supplier:ALT-023,supplier,Synthetic Backup Supplier 030,REG-02,synthetic_assumption
+syn:supplier:ALT-025,supplier,Synthetic Backup Supplier 031,REG-03,synthetic_assumption
+syn:supplier:ALT-026,supplier,Synthetic Backup Supplier 032,REG-04,synthetic_assumption
+syn:supplier:ALT-027,supplier,Synthetic Backup Supplier 033,REG-05,synthetic_assumption
+syn:supplier:ALT-028,supplier,Synthetic Backup Supplier 034,REG-01,synthetic_assumption
+syn:supplier:ALT-029,supplier,Synthetic Backup Supplier 035,REG-02,synthetic_assumption
+syn:supplier:ALT-030,supplier,Synthetic Backup Supplier 036,REG-03,synthetic_assumption
+syn:supplier:ALT-031,supplier,Synthetic Backup Supplier 037,REG-04,synthetic_assumption
+syn:supplier:ALT-032,supplier,Synthetic Backup Supplier 038,REG-05,synthetic_assumption
+syn:supplier:ALT-033,supplier,Synthetic Backup Supplier 039,REG-01,synthetic_assumption
+syn:supplier:ALT-034,supplier,Synthetic Backup Supplier 040,REG-02,synthetic_assumption
+syn:supplier:ALT-036,supplier,Synthetic Backup Supplier 041,REG-03,synthetic_assumption
+syn:supplier:ALT-037,supplier,Synthetic Backup Supplier 042,REG-04,synthetic_assumption
+syn:supplier:ALT-038,supplier,Synthetic Backup Supplier 043,REG-05,synthetic_assumption
+syn:supplier:ALT-039,supplier,Synthetic Backup Supplier 044,REG-01,synthetic_assumption
+syn:supplier:ALT-040,supplier,Synthetic Backup Supplier 045,REG-02,synthetic_assumption
+syn:supplier:ALT-041,supplier,Synthetic Backup Supplier 046,REG-03,synthetic_assumption
+syn:supplier:ALT-042,supplier,Synthetic Backup Supplier 047,REG-04,synthetic_assumption
+syn:supplier:ALT-043,supplier,Synthetic Backup Supplier 048,REG-05,synthetic_assumption
+syn:supplier:ALT-044,supplier,Synthetic Backup Supplier 049,REG-01,synthetic_assumption
+syn:supplier:ALT-045,supplier,Synthetic Backup Supplier 050,REG-02,synthetic_assumption
+syn:supplier:ALT-047,supplier,Synthetic Backup Supplier 051,REG-03,synthetic_assumption
+syn:supplier:ALT-048,supplier,Synthetic Backup Supplier 052,REG-04,synthetic_assumption
+syn:supplier:ALT-049,supplier,Synthetic Backup Supplier 053,REG-05,synthetic_assumption
+syn:supplier:ALT-050,supplier,Synthetic Backup Supplier 054,REG-01,synthetic_assumption
+syn:supplier:ALT-051,supplier,Synthetic Backup Supplier 055,REG-02,synthetic_assumption
+syn:supplier:ALT-052,supplier,Synthetic Backup Supplier 056,REG-03,synthetic_assumption
+syn:supplier:ALT-053,supplier,Synthetic Backup Supplier 057,REG-04,synthetic_assumption
+syn:supplier:ALT-054,supplier,Synthetic Backup Supplier 058,REG-05,synthetic_assumption
+syn:supplier:ALT-055,supplier,Synthetic Backup Supplier 059,REG-01,synthetic_assumption
+syn:supplier:ALT-056,supplier,Synthetic Backup Supplier 060,REG-02,synthetic_assumption
+syn:supplier:ALT-058,supplier,Synthetic Backup Supplier 061,REG-03,synthetic_assumption
+syn:supplier:ALT-059,supplier,Synthetic Backup Supplier 062,REG-04,synthetic_assumption
+syn:supplier:ALT-060,supplier,Synthetic Backup Supplier 063,REG-05,synthetic_assumption
+syn:supplier:ALT-061,supplier,Synthetic Backup Supplier 064,REG-01,synthetic_assumption
+syn:supplier:ALT-062,supplier,Synthetic Backup Supplier 065,REG-02,synthetic_assumption
+syn:supplier:ALT-063,supplier,Synthetic Backup Supplier 066,REG-03,synthetic_assumption
+syn:supplier:ALT-064,supplier,Synthetic Backup Supplier 067,REG-04,synthetic_assumption
+syn:supplier:ALT-065,supplier,Synthetic Backup Supplier 068,REG-05,synthetic_assumption
+syn:supplier:ALT-066,supplier,Synthetic Backup Supplier 069,REG-01,synthetic_assumption
+syn:supplier:ALT-067,supplier,Synthetic Backup Supplier 070,REG-02,synthetic_assumption
+syn:supplier:ALT-069,supplier,Synthetic Backup Supplier 071,REG-03,synthetic_assumption
+syn:supplier:ALT-070,supplier,Synthetic Backup Supplier 072,REG-04,synthetic_assumption
+syn:supplier:ALT-071,supplier,Synthetic Backup Supplier 073,REG-05,synthetic_assumption
+syn:supplier:ALT-072,supplier,Synthetic Backup Supplier 074,REG-01,synthetic_assumption
+syn:supplier:ALT-073,supplier,Synthetic Backup Supplier 075,REG-02,synthetic_assumption
+syn:supplier:ALT-074,supplier,Synthetic Backup Supplier 076,REG-03,synthetic_assumption
+syn:supplier:ALT-075,supplier,Synthetic Backup Supplier 077,REG-04,synthetic_assumption
+syn:supplier:ALT-076,supplier,Synthetic Backup Supplier 078,REG-05,synthetic_assumption
+syn:supplier:ALT-077,supplier,Synthetic Backup Supplier 079,REG-01,synthetic_assumption
+syn:supplier:ALT-078,supplier,Synthetic Backup Supplier 080,REG-02,synthetic_assumption
+syn:supplier:ALT-080,supplier,Synthetic Backup Supplier 081,REG-03,synthetic_assumption
+syn:supplier:ALT-081,supplier,Synthetic Backup Supplier 082,REG-04,synthetic_assumption
+syn:supplier:ALT-082,supplier,Synthetic Backup Supplier 083,REG-05,synthetic_assumption
+syn:supplier:ALT-083,supplier,Synthetic Backup Supplier 084,REG-01,synthetic_assumption
+syn:supplier:ALT-084,supplier,Synthetic Backup Supplier 085,REG-02,synthetic_assumption
+syn:supplier:ALT-085,supplier,Synthetic Backup Supplier 086,REG-03,synthetic_assumption
+syn:supplier:ALT-086,supplier,Synthetic Backup Supplier 087,REG-04,synthetic_assumption
+syn:supplier:ALT-087,supplier,Synthetic Backup Supplier 088,REG-05,synthetic_assumption
+syn:supplier:ALT-088,supplier,Synthetic Backup Supplier 089,REG-01,synthetic_assumption
+syn:supplier:ALT-089,supplier,Synthetic Backup Supplier 090,REG-02,synthetic_assumption
+syn:supplier:ALT-091,supplier,Synthetic Backup Supplier 091,REG-03,synthetic_assumption
+syn:supplier:ALT-092,supplier,Synthetic Backup Supplier 092,REG-04,synthetic_assumption
+syn:supplier:ALT-093,supplier,Synthetic Backup Supplier 093,REG-05,synthetic_assumption
+syn:supplier:ALT-094,supplier,Synthetic Backup Supplier 094,REG-01,synthetic_assumption
+syn:supplier:ALT-095,supplier,Synthetic Backup Supplier 095,REG-02,synthetic_assumption
+syn:supplier:ALT-096,supplier,Synthetic Backup Supplier 096,REG-03,synthetic_assumption
+syn:supplier:ALT-097,supplier,Synthetic Backup Supplier 097,REG-04,synthetic_assumption
+syn:supplier:ALT-098,supplier,Synthetic Backup Supplier 098,REG-05,synthetic_assumption
+syn:supplier:ALT-099,supplier,Synthetic Backup Supplier 099,REG-01,synthetic_assumption
+syn:supplier:ALT-100,supplier,Synthetic Backup Supplier 100,REG-02,synthetic_assumption
+syn:factory:F-01,factory,Synthetic Factory 01,REG-01,synthetic_assumption
+syn:warehouse:W-01,warehouse,Synthetic Warehouse 01,REG-01,synthetic_assumption
+syn:market:M-01,market,Synthetic Market 01,REG-01,synthetic_assumption
+syn:factory:F-02,factory,Synthetic Factory 02,REG-02,synthetic_assumption
+syn:warehouse:W-02,warehouse,Synthetic Warehouse 02,REG-02,synthetic_assumption
+syn:market:M-02,market,Synthetic Market 02,REG-02,synthetic_assumption
+syn:factory:F-03,factory,Synthetic Factory 03,REG-03,synthetic_assumption
+syn:warehouse:W-03,warehouse,Synthetic Warehouse 03,REG-03,synthetic_assumption
+syn:market:M-03,market,Synthetic Market 03,REG-03,synthetic_assumption
+syn:factory:F-04,factory,Synthetic Factory 04,REG-04,synthetic_assumption
+syn:warehouse:W-04,warehouse,Synthetic Warehouse 04,REG-04,synthetic_assumption
+syn:market:M-04,market,Synthetic Market 04,REG-04,synthetic_assumption
+yc:SKU0,product,yc:SKU0,PRODUCT,observed_product_id
+yc:SKU1,product,yc:SKU1,PRODUCT,observed_product_id
+yc:SKU2,product,yc:SKU2,PRODUCT,observed_product_id
+yc:SKU3,product,yc:SKU3,PRODUCT,observed_product_id
+yc:SKU4,product,yc:SKU4,PRODUCT,observed_product_id
+yc:SKU5,product,yc:SKU5,PRODUCT,observed_product_id
+yc:SKU6,product,yc:SKU6,PRODUCT,observed_product_id
+yc:SKU7,product,yc:SKU7,PRODUCT,observed_product_id
+yc:SKU8,product,yc:SKU8,PRODUCT,observed_product_id
+yc:SKU9,product,yc:SKU9,PRODUCT,observed_product_id
+yc:SKU10,product,yc:SKU10,PRODUCT,observed_product_id
+yc:SKU11,product,yc:SKU11,PRODUCT,observed_product_id
+yc:SKU12,product,yc:SKU12,PRODUCT,observed_product_id
+yc:SKU13,product,yc:SKU13,PRODUCT,observed_product_id
+yc:SKU14,product,yc:SKU14,PRODUCT,observed_product_id
+yc:SKU15,product,yc:SKU15,PRODUCT,observed_product_id
+yc:SKU16,product,yc:SKU16,PRODUCT,observed_product_id
+yc:SKU17,product,yc:SKU17,PRODUCT,observed_product_id
+yc:SKU18,product,yc:SKU18,PRODUCT,observed_product_id
+yc:SKU19,product,yc:SKU19,PRODUCT,observed_product_id
+yc:SKU20,product,yc:SKU20,PRODUCT,observed_product_id
+yc:SKU21,product,yc:SKU21,PRODUCT,observed_product_id
+yc:SKU22,product,yc:SKU22,PRODUCT,observed_product_id
+yc:SKU23,product,yc:SKU23,PRODUCT,observed_product_id
+yc:SKU24,product,yc:SKU24,PRODUCT,observed_product_id
+yc:SKU25,product,yc:SKU25,PRODUCT,observed_product_id
+yc:SKU26,product,yc:SKU26,PRODUCT,observed_product_id
+yc:SKU27,product,yc:SKU27,PRODUCT,observed_product_id
+yc:SKU28,product,yc:SKU28,PRODUCT,observed_product_id
+yc:SKU29,product,yc:SKU29,PRODUCT,observed_product_id
+yc:SKU30,product,yc:SKU30,PRODUCT,observed_product_id
+yc:SKU31,product,yc:SKU31,PRODUCT,observed_product_id
+yc:SKU32,product,yc:SKU32,PRODUCT,observed_product_id
+yc:SKU33,product,yc:SKU33,PRODUCT,observed_product_id
+yc:SKU34,product,yc:SKU34,PRODUCT,observed_product_id
+yc:SKU35,product,yc:SKU35,PRODUCT,observed_product_id
+yc:SKU36,product,yc:SKU36,PRODUCT,observed_product_id
+yc:SKU37,product,yc:SKU37,PRODUCT,observed_product_id
+yc:SKU38,product,yc:SKU38,PRODUCT,observed_product_id
+yc:SKU39,product,yc:SKU39,PRODUCT,observed_product_id
+yc:SKU40,product,yc:SKU40,PRODUCT,observed_product_id
+yc:SKU41,product,yc:SKU41,PRODUCT,observed_product_id
+yc:SKU42,product,yc:SKU42,PRODUCT,observed_product_id
+yc:SKU43,product,yc:SKU43,PRODUCT,observed_product_id
+yc:SKU44,product,yc:SKU44,PRODUCT,observed_product_id
+yc:SKU45,product,yc:SKU45,PRODUCT,observed_product_id
+yc:SKU46,product,yc:SKU46,PRODUCT,observed_product_id
+yc:SKU47,product,yc:SKU47,PRODUCT,observed_product_id
+yc:SKU48,product,yc:SKU48,PRODUCT,observed_product_id
+yc:SKU49,product,yc:SKU49,PRODUCT,observed_product_id
+yc:SKU50,product,yc:SKU50,PRODUCT,observed_product_id
+yc:SKU51,product,yc:SKU51,PRODUCT,observed_product_id
+yc:SKU52,product,yc:SKU52,PRODUCT,observed_product_id
+yc:SKU53,product,yc:SKU53,PRODUCT,observed_product_id
+yc:SKU54,product,yc:SKU54,PRODUCT,observed_product_id
+yc:SKU55,product,yc:SKU55,PRODUCT,observed_product_id
+yc:SKU56,product,yc:SKU56,PRODUCT,observed_product_id
+yc:SKU57,product,yc:SKU57,PRODUCT,observed_product_id
+yc:SKU58,product,yc:SKU58,PRODUCT,observed_product_id
+yc:SKU59,product,yc:SKU59,PRODUCT,observed_product_id
+yc:SKU60,product,yc:SKU60,PRODUCT,observed_product_id
+yc:SKU61,product,yc:SKU61,PRODUCT,observed_product_id
+yc:SKU62,product,yc:SKU62,PRODUCT,observed_product_id
+yc:SKU63,product,yc:SKU63,PRODUCT,observed_product_id
+yc:SKU64,product,yc:SKU64,PRODUCT,observed_product_id
+yc:SKU65,product,yc:SKU65,PRODUCT,observed_product_id
+yc:SKU66,product,yc:SKU66,PRODUCT,observed_product_id
+yc:SKU67,product,yc:SKU67,PRODUCT,observed_product_id
+yc:SKU68,product,yc:SKU68,PRODUCT,observed_product_id
+yc:SKU69,product,yc:SKU69,PRODUCT,observed_product_id
+yc:SKU70,product,yc:SKU70,PRODUCT,observed_product_id
+yc:SKU71,product,yc:SKU71,PRODUCT,observed_product_id
+yc:SKU72,product,yc:SKU72,PRODUCT,observed_product_id
+yc:SKU73,product,yc:SKU73,PRODUCT,observed_product_id
+yc:SKU74,product,yc:SKU74,PRODUCT,observed_product_id
+yc:SKU75,product,yc:SKU75,PRODUCT,observed_product_id
+yc:SKU76,product,yc:SKU76,PRODUCT,observed_product_id
+yc:SKU77,product,yc:SKU77,PRODUCT,observed_product_id
+yc:SKU78,product,yc:SKU78,PRODUCT,observed_product_id
+yc:SKU79,product,yc:SKU79,PRODUCT,observed_product_id
+yc:SKU80,product,yc:SKU80,PRODUCT,observed_product_id
+yc:SKU81,product,yc:SKU81,PRODUCT,observed_product_id
+yc:SKU82,product,yc:SKU82,PRODUCT,observed_product_id
+yc:SKU83,product,yc:SKU83,PRODUCT,observed_product_id
+yc:SKU84,product,yc:SKU84,PRODUCT,observed_product_id
+yc:SKU85,product,yc:SKU85,PRODUCT,observed_product_id
+yc:SKU86,product,yc:SKU86,PRODUCT,observed_product_id
+yc:SKU87,product,yc:SKU87,PRODUCT,observed_product_id
+yc:SKU88,product,yc:SKU88,PRODUCT,observed_product_id
+yc:SKU89,product,yc:SKU89,PRODUCT,observed_product_id
+yc:SKU90,product,yc:SKU90,PRODUCT,observed_product_id
+yc:SKU91,product,yc:SKU91,PRODUCT,observed_product_id
+yc:SKU92,product,yc:SKU92,PRODUCT,observed_product_id
+yc:SKU93,product,yc:SKU93,PRODUCT,observed_product_id
+yc:SKU94,product,yc:SKU94,PRODUCT,observed_product_id
+yc:SKU95,product,yc:SKU95,PRODUCT,observed_product_id
+yc:SKU96,product,yc:SKU96,PRODUCT,observed_product_id
+yc:SKU97,product,yc:SKU97,PRODUCT,observed_product_id
+yc:SKU98,product,yc:SKU98,PRODUCT,observed_product_id
+yc:SKU99,product,yc:SKU99,PRODUCT,observed_product_id

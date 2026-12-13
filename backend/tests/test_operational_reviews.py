@@ -136,10 +136,12 @@ def test_english_arabic_and_general_chat_use_separate_n8n_routes(client, monkeyp
 
 
 def test_n8n_workflows_keep_public_agent_unprivileged():
-    root = Path(__file__).resolve().parents[2] / "n8n" / "workflows"
-    sync_flow = json.loads((root / "WF-20.json").read_text(encoding="utf-8"))
+    root = Path(__file__).resolve().parents[2] / "n8n" / "trial" / "workflows"
+    sync_flow = json.loads(next(root.glob("AX-07 *.json")).read_text(encoding="utf-8"))
     assert any(n["parameters"].get("authentication") == "headerAuth" for n in sync_flow["nodes"])
-    assert any(n.get("retryOnFail") for n in sync_flow["nodes"])
-    flow = json.loads((root / "RAG_autorax.json").read_text(encoding="utf-8"))
-    assert flow["connections"]["Lookup finalized operational reviews"]["ai_tool"][0][0]["node"] == "Authorized Knowledge Agent"
-    assert flow["connections"]["Webhook"]["main"][0][0]["node"] == "AI Agent"
+    flow = json.loads(next(root.glob("AX-16 *.json")).read_text(encoding="utf-8"))
+    urls = [node["parameters"]["url"] for node in flow["nodes"] if "url" in node["parameters"]]
+    assert len(urls) == 2
+    assert all("/v1/agent-tools/customer" in url for url in urls)
+    assert all("AutoraX Backend Admin Header" not in json.dumps(node.get("credentials", {})) for node in flow["nodes"])
+    assert any(n["parameters"].get("authentication") == "headerAuth" for n in flow["nodes"])

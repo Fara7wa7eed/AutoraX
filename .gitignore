@@ -14,8 +14,9 @@ data/pack/
 output/results/
 frontend/dist/
 frontend/node_modules/
+n8n/trial/configured/
 
-# Security and credentials
+# Credentials and local service data
 .env.*
 !.env.example
 !.env.template
@@ -26,12 +27,11 @@ frontend/node_modules/
 credentials.json
 service-account*.json
 secrets.json
+.n8n/
 
-# Dependencies
+# Build and runtime output
 node_modules/
 venv/
-
-# Build files and caches
 dist/
 .next/
 *.pyc
@@ -39,11 +39,5 @@ dist/
 coverage/
 *.sqlite
 *.sqlite3
-
-# IDE and OS files
 .DS_Store
 Thumbs.db
-
-# Local automation data
-.n8n/
-

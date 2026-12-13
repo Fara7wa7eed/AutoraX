@@ -1,0 +1,172 @@
+{
+  "schema_name": "autorax_dataco_late_delivery_features",
+  "schema_version": "1.0.0-provisional",
+  "status": "PROVISIONAL_PENDING_SOURCE_TARGET_AND_FEATURE_TIMING_VERIFICATION",
+  "prediction_time_definition": "At order creation / initial shipment planning, before any delivery outcome is observed.",
+  "source": {
+    "dataset_file": "data/real_ml/DataCo_clean_ml_dataset.csv",
+    "source_description_from_package": "DataCo public research dataset archive, prepared benchmark; not independently audited by AutoraX.",
+    "source_sha256": "e9ce5da4bd265ac2aeb6514fabb0b2d103518b7b44db854836b0dea1096d3e64",
+    "row_count_original": 180519,
+    "row_count_after_exact_duplicate_removal": 180518
+  },
+  "target": {
+    "column": "target_late_delivery",
+    "type": "integer",
+    "allowed_values": [
+      0,
+      1
+    ],
+    "meaning_from_package_readme": "Copied from source Late_delivery_risk; 1=late, 0=not late.",
+    "use": "training/evaluation label only",
+    "forbidden_in_prediction_request": true,
+    "verification_required": "Confirm target definition in original source data dictionary before final model sign-off."
+  },
+  "features": [
+    {
+      "name": "scheduled_shipping_days",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "category_name",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "customer_country",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "customer_segment",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "customer_state",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "department_name",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "market",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_country",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_region",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_state",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_year",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_month",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_day_of_week",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "order_hour",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "product_category_id",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "product_card_id",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "product_price",
+      "type": "numeric",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "item_quantity",
+      "type": "integer",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "item_discount_rate",
+      "type": "numeric",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    },
+    {
+      "name": "shipping_mode",
+      "type": "categorical",
+      "required": false,
+      "encoding_note": "Use train-fitted preprocessing; handle unknown categories and do not fit encoders on validation/test."
+    }
+  ],
+  "excluded_fields": [
+    {
+      "name": "target_late_delivery",
+      "reason": "Target leakage if passed as input."
+    },
+    {
+      "name": "transaction_type",
+      "reason": "Excluded from v1 until availability at prediction time and source semantics are verified."
+    },
+    {
+      "name": "customer_city",
+      "reason": "High-cardinality city feature excluded from v1 to reduce memorization/generalization risk."
+    },
+    {
+      "name": "order_city",
+      "reason": "High-cardinality city feature excluded from v1 to reduce memorization/generalization risk."
+    }
+  ],
+  "general_rules": [
+    "No post-outcome fields may enter the prediction request.",
+    "Do not merge DataCo with disruption_observations or supplier/product tables without a documented valid business key.",
+    "Keep source dataset IDs and provenance; no synthetic rows in ML training.",
+    "Use chronological train/validation/test splits and fit preprocessing on training data only.",
+    "Feature schema is provisional; person 2 must freeze it alongside model version after leakage/timing review."
+  ]
+}

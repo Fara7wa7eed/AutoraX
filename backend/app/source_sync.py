@@ -1,14 +1,16 @@
 """Authenticated, idempotent operational movement adapter."""
+import hmac
 import json
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .db import get_db
 from .errors import ApiError
 from .models import notices, source_movements, tracking
@@ -33,8 +35,23 @@ class SourceScan(BaseModel):
     incident_reference: str | None = Field(None,min_length=1,max_length=80)
 
 
-@router.post("/v1/dispatch/source-movements", dependencies=[Depends(require_admin)])
+def require_checkpoint_access(x_admin_token: str = Header(""), x_autorax_checkpoint_token: str = Header("")):
+    if settings.autorax_mode != "competition_demo":
+        token = settings.checkpoint_source_token
+        if len(token) >= 32 and hmac.compare_digest(x_autorax_checkpoint_token.encode(), token.encode()):
+            return
+        require_admin(x_admin_token)
+        return
+    expected = settings.demo_checkpoint_token_digest
+    if not expected or not hmac.compare_digest(digest(x_admin_token), expected):
+        raise ApiError(401, "checkpoint_auth", "A checkpoint service credential is required.")
+
+
+@router.post("/v1/dispatch/source-movements", dependencies=[Depends(require_checkpoint_access)])
 def synchronize(scan: SourceScan, db: Session = Depends(get_db)):
+    demo = settings.autorax_mode == "competition_demo"
+    if demo and not scan.event_id.startswith("demo:"):
+        raise ApiError(404, "no_tracking", "Demo order unavailable.")
     if STAGE_SOURCES[scan.stage] != scan.source:
         raise ApiError(422,"stage_source","This source cannot confirm that checkpoint.")
     if scan.inventory_units is not None and scan.source != "warehouse":
@@ -69,7 +86,7 @@ def synchronize(scan: SourceScan, db: Session = Depends(get_db)):
             result = move(scan.event_id, Movement(stage=scan.stage, location=scan.location,
                 due=scan.estimated_delivery or datetime.fromisoformat(row["due"]),strategy=row["strategy"],
                 message=f"Source checkpoint recorded · {scan.stage} · {scan.location} · {occurred.isoformat()}",
-                version=row["version"],email=row["email"]), db, commit=False)
+                version=row["version"],email=None if demo else row["email"]), db, commit=False)
     except IntegrityError:
         existing = db.execute(select(source_movements).where(*key)).mappings().first()
         if existing and existing["payload_hash"] == fingerprint:
@@ -86,9 +103,11 @@ def operational_performance(db: Session = Depends(get_db)):
     from sqlalchemy import func
     from .models import Event, Recommendation
 
+    from .tracking import dispatch_data_class
+
     current = datetime.now(timezone.utc)
     days = {(current.date() - timedelta(days=i)).isoformat(): 0 for i in reversed(range(14))}
-    events = select(Event.event_id, Event.ingested_at).where(Event.data_class == "operational_input")
+    events = select(Event.event_id, Event.ingested_at).where(Event.data_class == dispatch_data_class)
     for eid, ingested in db.execute(events):
         day = (ingested.astimezone(timezone.utc) if ingested.tzinfo else ingested).date().isoformat()
         if day in days:
@@ -98,7 +117,7 @@ def operational_performance(db: Session = Depends(get_db)):
     rows = db.execute(select(tracking.c.promised_at, tracking.c.promise_source, delivered.c.recorded_at)
         .join(Event, Event.event_id==tracking.c.event_id)
         .outerjoin(delivered, delivered.c.event_id==tracking.c.event_id)
-        .where(Event.data_class=="operational_input", tracking.c.stage=="Delivered"))
+        .where(Event.data_class==dispatch_data_class, tracking.c.stage=="Delivered"))
     on_time = late = unknown = 0
     total_delay = 0.0
     for promised, source, recorded in rows:
@@ -117,7 +136,7 @@ def operational_performance(db: Session = Depends(get_db)):
     facilities = Counter((source,json.loads(payload)["location"]) for source,payload in
                          db.execute(select(by_source.c.source,by_source.c.payload).where(by_source.c.rank==1)))
     pending = db.scalar(select(func.count()).select_from(Recommendation).join(Event, Event.event_id==Recommendation.event_id)
-                       .where(Event.data_class=="operational_input",Recommendation.status=="pending_review"))
+                       .where(Event.data_class==dispatch_data_class,Recommendation.status=="pending_review"))
     return {"daily_intake":[{"day":day,"orders":count} for day,count in days.items()],
             "delivery":{"on_time":on_time,"late":late,"insufficient_evidence":unknown,
                         "average_late_hours":round(total_delay/late,1) if late else None},

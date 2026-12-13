@@ -1,6 +1,7 @@
 import SupportQueue from "./SupportQueue";
 import StrategyLab from "./StrategyLab";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { ReviewerCredentialRequired } from "../demo";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError, type Recommendation, type RecommendationRow } from "../api/client";
 import { PageHeader, View, fmtDate, orderName } from "../components";
@@ -18,6 +19,7 @@ interface TwinApproval { recommendation_id: string; scenario_id: string; status:
 function ReviewForm({ id, operational, actions, onDone }: {
   id: string; operational: boolean; actions: Recommendation["recommended_actions"]; onDone: (message: string) => void
 }) {
+  const requireCredential = useContext(ReviewerCredentialRequired) || operational;
   const [actionIndex, setActionIndex] = useState(0);
   const [reviewer, setReviewer] = useState("");
   const [credential, setCredential] = useState("");
@@ -25,15 +27,15 @@ function ReviewForm({ id, operational, actions, onDone }: {
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   async function decide(decision: "approved" | "rejected") {
-    if (operational && !credential) return setErr("Enter your reviewer credential.");
-    if (!operational && !reviewer.trim()) return setErr("Enter your name so the decision is attributed.");
+    if (requireCredential && !credential) return setErr("Enter your reviewer credential.");
+    if (!requireCredential && !reviewer.trim()) return setErr("Enter your name so the decision is attributed.");
     if (decision === "rejected" && !reason.trim()) return setErr("A rejection needs a reason.");
     setSaving(true);
     setErr(null);
     try {
       const saved = await api<{ follow_up_status: string }>(`/v1/recommendations/${id}/reviews?action_index=${actionIndex}`, { method: "POST",
-        headers: operational ? { "X-Reviewer-Token": credential } : {},
-        json: { reviewer: operational ? "authenticated" : reviewer.trim(), decision, reason: reason.trim() || null } });
+        headers: requireCredential ? { "X-Reviewer-Token": credential } : {},
+        json: { reviewer: requireCredential ? "authenticated" : reviewer.trim(), decision, reason: reason.trim() || null } });
       const next = saved.follow_up_status === "sandbox_queued" ? "The sandbox fulfillment request is queued." : saved.follow_up_status === "triggered"
         ? "n8n accepted the planning handoff."
         : saved.follow_up_status === "unavailable"
@@ -50,7 +52,7 @@ function ReviewForm({ id, operational, actions, onDone }: {
       {operational && <label className="field">Recovery action<select value={actionIndex} onChange={e=>setActionIndex(Number(e.target.value))}>
         {actions.map((action,index)=><option key={index} value={index}>{action.action.toLowerCase().replace(/_/g," ")}</option>)}
       </select>{actions[actionIndex]?.rationale}</label>}
-      {operational ? <label className="field">Reviewer credential<input type="password" autoComplete="off" value={credential} onChange={(e) => setCredential(e.target.value)} /></label> : (<label className="field" htmlFor={`rev-${id}`}>Reviewer<input id={`rev-${id}`} value={reviewer} onChange={(e) => setReviewer(e.target.value)} placeholder="Full name" /></label>)}
+      {requireCredential ? <label className="field">Reviewer credential<input type="password" autoComplete="off" value={credential} onChange={(e) => setCredential(e.target.value)} /></label> : (<label className="field" htmlFor={`rev-${id}`}>Reviewer<input id={`rev-${id}`} value={reviewer} onChange={(e) => setReviewer(e.target.value)} placeholder="Full name" /></label>)}
       <label className="field" htmlFor={`why-${id}`}>Reason<textarea id={`why-${id}`} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Required when rejecting" /></label>
       <div className="btns">
         <button className="btn" disabled={saving} onClick={() => void decide("approved")}>{saving ? "Saving…" : "Approve recommendation"}</button>
@@ -79,6 +81,7 @@ const STRATEGY_GUIDANCE: Record<string, { does: string; fit: string }> = {
 };
 
 function TwinReviewForm({ record, onDone }: { record: TwinApproval; onDone: () => void }) {
+  const requireCredential = useContext(ReviewerCredentialRequired);
   const { id, payload } = { id: record.recommendation_id, payload: record.payload };
   const [reviewer, setReviewer] = useState("");
   const [reason, setReason] = useState("");
@@ -87,14 +90,15 @@ function TwinReviewForm({ record, onDone }: { record: TwinApproval; onDone: () =
   const [followUp, setFollowUp] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   async function decide(decision: "approved" | "rejected") {
-    if (!reviewer.trim()) return setErr("Enter your name so the decision is attributed.");
+    if (!reviewer.trim()) return setErr(requireCredential ? "Enter your reviewer credential." : "Enter your name so the decision is attributed.");
     if (decision === "rejected" && !reason.trim()) return setErr("A rejection needs a reason.");
     if (decision === "approved" && !strategy) return setErr("Choose one strategy before approving.");
     setSaving(true);
     setErr(null);
     try {
       const saved = await api<{ follow_up_status: string }>(`/v1/disruptions/recommendations/${encodeURIComponent(id)}/review`, { method: "POST",
-        json: { reviewer: reviewer.trim(), decision, reason: reason.trim() || null,
+        headers: requireCredential ? { "X-Reviewer-Token": reviewer } : {},
+        json: { reviewer: requireCredential ? "authenticated" : reviewer.trim(), decision, reason: reason.trim() || null,
           selected_strategy_id: decision === "approved" ? strategy : undefined } });
       setFollowUp(decision === "approved" ? saved.follow_up_status : "Decision recorded.");
       onDone();
@@ -137,7 +141,8 @@ function TwinReviewForm({ record, onDone }: { record: TwinApproval; onDone: () =
       })}</tbody>
     </table></div>
     <p className="muted small" style={{ margin: 0 }}>The recommendation compares simulated delivery coverage first, then estimated cost. Figures describe this scenario only; they are not live availability, delivery commitments, or incurred costs.</p>
-    <label className="field">Reviewer<input value={reviewer} onChange={(e) => setReviewer(e.target.value)} /></label>
+    <label className="field">{requireCredential ? "Reviewer credential" : "Reviewer"}
+      <input type={requireCredential ? "password" : "text"} autoComplete="off" value={reviewer} onChange={(e) => setReviewer(e.target.value)} /></label>
     <label className="field">Decision note<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Required when rejecting" /></label>
     <div className="btns"><button className="btn" disabled={saving} onClick={() => void decide("approved")}>{saving ? "Saving decision…" : `Confirm ${STRATEGY_NAMES[strategy] ?? "selected strategy"} for planning`}</button>
       <button className="btn danger" disabled={saving} onClick={() => void decide("rejected")}>Reject recommendation</button></div>

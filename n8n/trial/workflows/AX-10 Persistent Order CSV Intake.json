@@ -1,0 +1,385 @@
+{
+  "name": "AX-10 Persistent Order CSV Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "f0b38de2-1200-41f5-9228-ebd3ae8d94cc",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "name": "Process incoming orders",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        368
+      ],
+      "webhookId": "f0b38de2-1200-41f5-9228-ebd3ae8d94cc",
+      "id": "c36d70d5-2ded-4276-9046-98c0d30786c3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Inbound Webhook Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Check CSV every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "49995a8a-e6a4-4698-8139-200d82bab75f",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "=https://autorax-api.example.invalid/v1/order-processing/status",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Read CSV progress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        128
+      ],
+      "id": "4b602d36-68ea-4f97-81bd-26e4211059b6",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nif ($vars.AUTORAX_CSV_WORKFLOW === 'WF-1') return [];\nconst state = $input.first().json;\nconst current = state.current_execution;\nconst started = Date.parse(current?.started_at || '');\nif (state.remaining <= 0 || (current?.status === 'running' && Date.now() - started < 300000)) return [];\nconst manual = $('Process incoming orders');\nconst requested = manual.isExecuted ? Number(manual.first().json.body?.batch_size) : 0;\nreturn [{ json: { batch_size: Number.isInteger(requested) && requested >= 1 && requested <= 500 ? requested : 500 } }];\n"
+      },
+      "name": "Skip completed or active batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        128
+      ],
+      "id": "2c8db5a3-c221-4fc6-94e9-c897af70b497",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\":\"n8n:{{ $execution.id }}\", \"workflow\":\"WF-17 Persistent CSV order processing\", \"status\":\"running\", \"stage\":\"assessing_orders\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record order processing started",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        128
+      ],
+      "id": "2b9b92e0-1eee-4545-977f-2360d48695d2",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://autorax-api.example.invalid/v1/pipeline/run-batch",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "cursor",
+              "value": "incoming_orders"
+            },
+            {
+              "name": "size",
+              "value": "={{ $('Skip completed or active batches').first().json.batch_size }}"
+            },
+            {
+              "name": "channel",
+              "value": "telegram"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Predict and recommend claimed batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        128
+      ],
+      "id": "c54cce48-67a9-4d48-8b94-e654df9ed939",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\":\"n8n:{{ $execution.id }}\", \"workflow\":\"WF-17 Persistent CSV order processing\", \"status\":\"succeeded\", \"stage\":\"{{ $json.exhausted ? \"source_exhausted\" : \"batch_processed_\" + ($json.processed + $json.quarantined) }}\", \"finished_at\":\"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record order-batch outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "77c6b1ad-1421-44a9-b8b5-e78e5c081269",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://autorax-api.example.invalid/v1/workflows/n8n:' + $execution.id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"execution_id\":\"n8n:{{ $execution.id }}\", \"workflow\":\"WF-17 Persistent CSV order processing\", \"status\":\"failed\", \"stage\":\"assessing_orders\", \"error_code\":\"batch_request_failed\", \"finished_at\":\"{{ $now.toISO() }}\" }",
+        "options": {
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Record batch failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        240
+      ],
+      "id": "9032e565-72d3-4900-8d88-451552e81986",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $vars.AUTORAX_TELEGRAM_CHAT_ID }}",
+        "text": "=AutoraX workflow failed: WF-17 Persistent CSV order processing\nFailed step: {{ $prevNode.name === 'Record batch failure' ? 'Predict and recommend claimed batch' : $prevNode.name }}\nExecution: {{ $execution.id }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Send Telegram failure alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        400
+      ],
+      "id": "74038576-f6e7-4301-8c57-365a8f77cf4b",
+      "webhookId": "ee87781b-2185-4453-9dfc-4630c94d62fb",
+      "credentials": {
+        "telegramApi": {
+          "name": "AutoraX Telegram"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Select the AutoraX Telegram bot credential and configure the alert chat before publishing."
+    },
+    {
+      "parameters": {
+        "errorMessage": "AutoraX workflow failed. Inspect the failed step and Telegram alert output."
+      },
+      "name": "Mark execution failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        400
+      ],
+      "id": "41bf59d1-5c88-482f-aa02-263b365b24b2"
+    }
+  ],
+  "connections": {
+    "Process incoming orders": {
+      "main": [
+        [
+          {
+            "node": "Read CSV progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read CSV progress": {
+      "main": [
+        [
+          {
+            "node": "Skip completed or active batches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip completed or active batches": {
+      "main": [
+        [
+          {
+            "node": "Record order processing started",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record order processing started": {
+      "main": [
+        [
+          {
+            "node": "Predict and recommend claimed batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Predict and recommend claimed batch": {
+      "main": [
+        [
+          {
+            "node": "Record order-batch outcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record batch failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check CSV every minute": {
+      "main": [
+        [
+          {
+            "node": "Read CSV progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram failure alert": {
+      "main": [
+        [
+          {
+            "node": "Mark execution failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record order-batch outcome": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record batch failure": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
