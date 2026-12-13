@@ -5,11 +5,13 @@
 | Action | Status |
 |---|---|
 | Competition fallback | Existing public site preserved. Verify through [public readiness](https://project-574fr.vercel.app/ready). |
-| Vercel release preview | Dashboard showed `654b232` ready in the Preview environment. The production alias still serves the competition demo. [Release preview](https://project-574fr-c1oatqlmh-autorax.vercel.app/) |
+| Vercel release preview | The build for `0e012e6` showed Ready but its homepage returned 404. The repository root now declares the frontend build and output. The production alias still serves the competition demo. [Release preview alias](https://project-574fr-git-codex-autorax-submission-autorax.vercel.app/) |
 | Render | The authenticated workspace had no services. The form for a new Free Python service was prepared with the release branch, commands and name `autorax-backend`. Deployment still needs the secret configuration and creation below. |
 | Supabase | Located the existing `autorax-demo` organization's project `ioafgkwacsoyrrycbsmi`. Its session-pooler database password requires private entry before deployment. [Project](https://supabase.com/dashboard/project/ioafgkwacsoyrrycbsmi) |
 | n8n Cloud | The identified workspace requires sign-in. After signing in, record exact usage and expiry, then bind credentials and test all enabled workflows. [n8n workspace](https://farry21.app.n8n.cloud/) · [20-workflow matrix](docs/workflow-production-matrix.md) |
 | Hosted verification | Work through the live checks in section 6 after the service is available. CSV staging, Excel order import, and live provider tests remain open. |
+
+Local release checks passed 181 backend tests and nine browser tests using the same benchmark and competition fixtures as the previous release. Seven legacy workflow tests were skipped. See the workflow matrix for the difference between replaced topology checks and missing live evidence.
 
 Use the existing GitHub repository, Render service, Vercel project and Supabase database if they are already assigned to AutoraX. Complete the security and readiness checks before sharing a public URL.
 

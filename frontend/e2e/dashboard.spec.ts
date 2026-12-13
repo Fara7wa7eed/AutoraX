@@ -26,8 +26,16 @@ test("open an automatically assessed order and approve its recommendation", asyn
   await expect(page.locator('[aria-label="Activity timeline"] time').first()).toHaveAttribute("datetime", /Z$/);
   await expect(page.locator(".score")).toHaveCount(0); // keep the internal benchmark score out of the order view
 
-  await page.getByRole("button", { name: "Record outcome from test label" }).click();
-  await expect(page.getByText("not a real delivery result")).toBeVisible();
+  const detail = await request.get(`/v1/events/${encodeURIComponent(eventId)}`);
+  expect(detail.ok()).toBeTruthy();
+  const historical = (await detail.json()).event.data_class === "real_historical_benchmark";
+  const recordOutcome = page.getByRole("button", { name: "Record outcome from test label" });
+  if (historical) {
+    await recordOutcome.click();
+    await expect(page.getByText("not a real delivery result")).toBeVisible();
+  } else {
+    await expect(recordOutcome).toHaveCount(0);
+  }
 
   await page.getByRole("link", { name: "Review recommendation →" }).click();
   const item = page.locator(".action-item", { has: page.locator(`a[href="/events/${encodeURIComponent(eventId)}"]`) });
@@ -39,7 +47,8 @@ test("open an automatically assessed order and approve its recommendation", asyn
   const approved = page.locator(".action-item", { has: page.locator(`a[href="${detailLink}"]`) });
   await expect(approved).toBeVisible();
   await approved.locator(`a[href="${detailLink}"]`).click();
-  await expect(page.getByRole("region", { name: "After approval" })).toContainText("Delivery result saved");
+  await expect(page.getByRole("region", { name: "After approval" })).toContainText(
+    historical ? "Delivery result saved" : "Delivery result still open");
 });
 
 test("medium- and low-risk orders show guidance without approval controls", async ({ page, request }) => {
