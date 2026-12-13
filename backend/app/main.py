@@ -48,6 +48,10 @@ async def lifespan(_app: FastAPI):
         with engine.begin() as conn:
             conn.execute(text("SELECT pg_advisory_xact_lock(4417202)"))
             conn.execute(text("CREATE SCHEMA IF NOT EXISTS autorax_competition_demo"))
+    if settings.autorax_isolated_schema:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(4417203)"))
+            conn.execute(text("CREATE SCHEMA IF NOT EXISTS autorax_backend"))
     migrate.upgrade(engine)
     if settings.autorax_mode == "competition_demo":
         from .competition_demo import seed
@@ -77,7 +81,7 @@ async def lifespan(_app: FastAPI):
         log.exception("Prediction model could not be loaded at startup")
     stop_notifications = asyncio.Event()
     notification_task = None
-    if settings.autorax_mode == "standard" and settings.n8n_webhook_token and (
+    if os.getenv("VERCEL") != "1" and settings.autorax_mode == "standard" and settings.n8n_webhook_token and (
         settings.n8n_telegram_dispatch_webhook_url or settings.n8n_customer_email_webhook_url
     ):
         from .notification_dispatch import run

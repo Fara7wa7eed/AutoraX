@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     demo_session_key: bytes = b""
     database_url: str = "sqlite:///./autorax_dev.db"
     require_production_config: bool = False
+    autorax_isolated_schema: bool = False
     checkpoint_source_token: str = ""
     n8n_webhook_token: str = ""
     n8n_telegram_dispatch_webhook_url: str = ""

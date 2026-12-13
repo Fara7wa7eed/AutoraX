@@ -47,6 +47,12 @@ if settings.autorax_mode == "competition_demo" and settings.demo_schema:
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+if settings.autorax_isolated_schema and engine.dialect.name == "postgresql":
+    @event.listens_for(engine, "begin")
+    def set_backend_schema(connection):
+        connection.exec_driver_sql("SET LOCAL search_path TO autorax_backend")
+
+
 def get_db():
     db = SessionLocal()
     try:

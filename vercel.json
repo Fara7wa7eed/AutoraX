@@ -1,8 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "installCommand": "npm --prefix frontend ci",
-  "buildCommand": "npm --prefix frontend run build",
-  "outputDirectory": "frontend/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "framework": "fastapi",
+  "functions": {
+    "index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{backend/app,database/migrations,artifacts/late_delivery_v1,config,knowledge,data/twin_pack,data/samples}/**",
+      "excludeFiles": "{frontend,backend/tests,docs,deploy,n8n,ml,tests,handover}/**"
+    }
+  }
 }
