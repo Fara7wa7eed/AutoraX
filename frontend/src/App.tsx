@@ -38,16 +38,18 @@ import OrderIntake from "./pages/Pilot";
 export default function App() {
   const [demo, setDemo] = useState<boolean>();
   const [loginRequired, setLoginRequired] = useState(false);
+  const [namedLogin, setNamedLogin] = useState(false);
   const [reviewerCredentialRequired, setReviewerCredentialRequired] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     let active = true;
     const operator = !["/track", "/welcome", "/"].includes(window.location.pathname);
-    api<{ mode: string; operator_session?: string; operator_login_required: boolean; reviewer_credential_required: boolean }>(operator ? "/v1/workspace?operator=true" : "/v1/workspace").then(
-      ({ mode, operator_session, operator_login_required, reviewer_credential_required }) => {
+    api<{ mode: string; operator_session?: string; operator_login_required: boolean; reviewer_credential_required: boolean; named_operator_login?: boolean }>(operator ? "/v1/workspace?operator=true" : "/v1/workspace").then(
+      ({ mode, operator_session, operator_login_required, reviewer_credential_required, named_operator_login }) => {
         if (!active) return;
         setDemoOperatorSession(operator_session ?? "");
         setLoginRequired(operator_login_required);
+        setNamedLogin(!!named_operator_login);
         setReviewerCredentialRequired(reviewer_credential_required);
         setDemo(mode === "competition_demo");
       },
@@ -59,18 +61,19 @@ export default function App() {
   if (path === "/welcome") return <Landing/>;
   if (demo === undefined) return <p role="status">Connecting to AutoraX…</p>;
   if (path !== "/track" && loginRequired && !signedIn) {
-    return <OperatorLogin onLogin={() => setSignedIn(true)}/>;
+    return <OperatorLogin named={namedLogin} onLogin={() => setSignedIn(true)}/>;
   }
   return <CompetitionDemo.Provider value={demo}><ReviewerCredentialRequired.Provider value={reviewerCredentialRequired}>
     {path === "/track" ? <Customer/> : demo && path === "/" ? <Landing/> :
       <Workspace demo={demo} onLogout={signedIn ? () => {
+        if (namedLogin) void api("/v1/workspace/operator-session", { method: "DELETE" }).catch(() => undefined);
         setOperatorAuthorization("");
         setSignedIn(false);
       } : undefined}/>}
   </ReviewerCredentialRequired.Provider></CompetitionDemo.Provider>;
 }
 
-function OperatorLogin({ onLogin }: { onLogin: () => void }) {
+function OperatorLogin({ named, onLogin }: { named: boolean; onLogin: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -82,9 +85,16 @@ function OperatorLogin({ onLogin }: { onLogin: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const authorization = `Basic ${btoa(String.fromCharCode(...credentials))}`;
-      await api("/v1/workspace/operator-session", { headers: { Authorization: authorization } });
-      setOperatorAuthorization(authorization);
+      if (named) {
+        const { session } = await api<{ session: string }>("/v1/workspace/operator-session", {
+          method: "POST", json: { login: fields.get("username"), password: fields.get("password") },
+        });
+        setOperatorAuthorization(`Bearer ${session}`);
+      } else {
+        const authorization = `Basic ${btoa(String.fromCharCode(...credentials))}`;
+        await api("/v1/workspace/operator-session", { headers: { Authorization: authorization } });
+        setOperatorAuthorization(authorization);
+      }
       form.reset();
       onLogin();
     } catch {

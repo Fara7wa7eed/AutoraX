@@ -21,8 +21,6 @@ services:
         sync: false
       - key: ADMIN_TOKEN
         generateValue: true
-      - key: WORKSPACE_PASSWORD
-        sync: false
       - key: BATCH_OPERATOR_TOKEN
         generateValue: true
       - key: N8N_AGENT_SECRET

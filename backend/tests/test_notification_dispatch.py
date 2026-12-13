@@ -12,6 +12,8 @@ from conftest import make_event
 
 
 def test_pending_dispatch_is_leased_and_budget_pause_preserves_alert(client, monkeypatch):
+    event = make_event("notice-to-dispatch")
+    assert client.post("/v1/events", json=event).status_code == 201
     monkeypatch.setattr(settings, "require_production_config", True)
     monkeypatch.setattr(settings, "n8n_webhook_token", "test-dispatch-token")
     monkeypatch.setattr(settings, "n8n_telegram_dispatch_webhook_url", "https://example.invalid/telegram")
@@ -24,8 +26,6 @@ def test_pending_dispatch_is_leased_and_budget_pause_preserves_alert(client, mon
     monkeypatch.setattr(notification_dispatch.httpx, "post", post)
     notification_dispatch.dispatch_due()
     assert calls == []
-    event = make_event("notice-to-dispatch")
-    assert client.post("/v1/events", json=event).status_code == 201
     with SessionLocal.begin() as db:
         db.add(Alert(event_id=event["event_id"], channel="telegram", idempotency_key="queued-alert-test"))
 

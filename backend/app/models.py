@@ -13,6 +13,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
+operator_accounts = Table("operator_accounts", Base.metadata,
+    Column("login", String(120), primary_key=True),
+    Column("password_hash", String(180), nullable=False),
+    Column("session_hash", String(64), unique=True),
+    Column("expires_at", String(40)),
+)
+
 
 automation_trial_budget = Table("automation_trial_budget", Base.metadata,
     Column("id", Integer, primary_key=True),

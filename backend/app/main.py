@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 import asyncio
 import logging
+import os
+import re
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -26,10 +28,10 @@ async def lifespan(_app: FastAPI):
     if settings.require_production_config:
         if engine.dialect.name != "postgresql":
             raise RuntimeError("Production requires PostgreSQL.")
-        secrets = (settings.admin_token, settings.workspace_password, settings.checkpoint_source_token,
+        secrets = (settings.admin_token, settings.checkpoint_source_token,
                    settings.n8n_webhook_token, settings.n8n_agent_secret)
         if any(len(value) < 32 or value.startswith("REPLACE_") for value in secrets) or len(set(secrets)) != len(secrets):
-            raise RuntimeError("Production requires distinct configured admin, workspace, checkpoint, webhook and agent secrets.")
+            raise RuntimeError("Production requires distinct configured admin, checkpoint, webhook and agent secrets.")
     if settings.autorax_mode == "pilot":
         if not settings.workspace_password or settings.llm_provider != "none" or settings.retrieval_backend != "bm25":
             raise RuntimeError("Pilot requires workspace authentication and local scoring and retrieval.")
@@ -141,9 +143,14 @@ if settings.autorax_mode == "pilot":
                             if isinstance(route, APIRoute) and route.endpoint in allowed]
 
 
+from .operators import router as operator_router
+app.include_router(operator_router)
+
+
 @app.get("/v1/workspace")
 def workspace(operator: bool = False):
-    result = {"mode": settings.autorax_mode, "operator_login_required": bool(settings.workspace_password),
+    result = {"mode": settings.autorax_mode, "operator_login_required": bool(settings.workspace_password) or settings.require_production_config,
+              "named_operator_login": settings.require_production_config,
               "reviewer_credential_required": settings.require_production_config}
     if operator and settings.autorax_mode == "competition_demo":
         result["operator_session"] = issue_operator_session()
@@ -168,7 +175,11 @@ def ready():
         get_predictor()
     except Exception as exc:
         raise errors.ApiError(503, "model_unavailable", "Shipment scoring is unavailable.") from exc
-    return {"status": "ready", "database": engine.dialect.name}
+    result = {"status": "ready", "database": engine.dialect.name}
+    commit = os.getenv("RENDER_GIT_COMMIT") or os.getenv("VERCEL_GIT_COMMIT_SHA", "")
+    if re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        result["commit"] = commit
+    return result
 
 
 class SPAStaticFiles(StaticFiles):
