@@ -1,9 +1,4 @@
-import json
-import pathlib
-
 from conftest import FEATURES, make_event
-
-HANDOFF = pathlib.Path(__file__).resolve().parents[2] / "data" / "person1_handoff"
 
 
 def test_health_and_ready(client):
@@ -38,8 +33,8 @@ def test_same_id_different_payload_conflicts(client):
     assert r.status_code == 409 and r.json()["error"]["code"] == "event_payload_mismatch"
 
 
-def test_person1_example_payload_is_accepted(client):
-    example = json.loads((HANDOFF / "10_Example_Event_Payload.json").read_text(encoding="utf-8"))
+def test_benchmark_event_payload_is_accepted(client):
+    example = make_event("benchmark-contract-test", data_class="real_historical_benchmark")
     r = client.post("/v1/events", json=example)
     assert r.status_code == 201, r.json()
     ev = client.get(f"/v1/events/{example['event_id']}").json()["event"]

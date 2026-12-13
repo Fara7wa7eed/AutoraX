@@ -5,9 +5,11 @@ This release builds on the checked-out AutoraX application and the supplied 20 w
 ## Verification and deployment state
 
 - The existing Vercel demo returned HTTP 200 from both readiness and workspace discovery. Readiness reported PostgreSQL and workspace discovery reported `competition_demo`. Those probes establish availability of the existing demo on December 13 in Cairo. The new standard build has separate deployment steps. [Existing demo](https://project-574fr.vercel.app/) · [readiness](https://project-574fr.vercel.app/ready)
+- GitHub confirmed that Vercel built the submitted revision. The deployment details require project access. [Vercel deployment](https://vercel.com/autorax/project-574fr/CBKR2hmprZVDtVtsmLkZ2Uy4qYcE)
 - Local production build and TypeScript checks passed. Chrome passed eight standard browser tests and the separate competition portal test, including direct navigation and Arabic RTL in the demo.
-- The backend run passed 185 tests before the notification dispatcher test was added. A subsequent 22-test run passed for dispatch, quota behavior, CSV retry, migrations, operational shipments and workspace access. The ML suite passed nine tests and skipped one data-dependent test.
+- The clean release checkout passed 180 backend tests. Seven tests for legacy workflow exports were skipped because those exports are kept in the original workspace. The ML suite passed nine tests and skipped one data-dependent test.
 - Offline workflow checks covered all 20 configured exports and the four Cairo schedules. The Apps Script passed JavaScript syntax validation. Render and Compose YAML parsed.
+- An isolated FastAPI process restart on SQLite preserved an imported order, its ML prediction, a customer assignment, and the latest checkpoint. The checkpoint API required the scoped credential and treated an exact duplicate as a replay.
 - Authenticated Render, Vercel, Supabase and n8n administration, production credential rotation, a hosted database restart with release data, approved Qdrant indexing, and live provider tests still require account access. Live usage and remaining trial days are unverified. The checks in this release did not start a live n8n workflow.
 
 ## Audit
