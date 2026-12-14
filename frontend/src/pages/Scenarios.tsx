@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { CompetitionDemo } from "../demo";
 import { Link } from "react-router-dom";
-import { api, ApiError, type RunResult, type Scenario, type StrategyMeta, type StrategySelection } from "../api/client";
+import { api, ApiError, type EventDetail, type RunResult, type Scenario, type StrategyMeta, type StrategySelection } from "../api/client";
 import { DataMode, PageHeader, View } from "../components";
 import { useApi } from "../hooks";
 import { NetworkMap, type NetLink, type NetNode } from "../visuals";
@@ -43,7 +44,58 @@ function Severity({ n }: { n: number }) {
     {[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</span>;
 }
 
+function OrderEvidence() {
+  const [search, setSearch] = useState("");
+  const [orderId, setOrderId] = useState("");
+  const orders = useApi<{ items: EventDetail["event"][] }>("/v1/events?limit=150");
+  const [detail, setDetail] = useState<EventDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const choices = (orders.data?.items ?? []).filter(order => order.data_class !== "real_historical_benchmark")
+    .filter(order => order.event_id === orderId || order.source_record_id.toLowerCase().includes(search.trim().toLowerCase()));
+
+  async function selectOrder(id: string) {
+    setOrderId(id);
+    setDetail(null);
+    setError("");
+    if (!id) return;
+    setLoading(true);
+    try { setDetail(await api<EventDetail>(`/v1/events/${encodeURIComponent(id)}`)); }
+    catch (problem) { setError((problem as ApiError).message); }
+    finally { setLoading(false); }
+  }
+
+  const prediction = detail?.predictions[0];
+  const recommendation = detail?.recommendations[0];
+  const evidence = recommendation?.payload as { risk_summary?: string; summary?: string } | undefined;
+  return <section className="card stack">
+    <h2>Order evidence</h2>
+    <label className="field">Search recent order references
+      <input value={search} onChange={event => setSearch(event.target.value)} />
+    </label>
+    <label className="field">Select an order
+      <select value={orderId} disabled={loading} onChange={event => void selectOrder(event.target.value)}>
+        <option value="">Choose an order</option>
+        {choices.map(order => <option key={order.event_id} value={order.event_id}>{order.source_record_id}</option>)}
+      </select>
+    </label>
+    {orders.error && <p role="alert">Could not load stored orders.</p>}
+    {orders.data && !choices.length && <p>No recent orders match this search.</p>}
+    {loading && <p role="status">Loading stored order evidence…</p>}
+    {error && <p role="alert">{error}</p>}
+    {detail && <>
+      <p><strong>{detail.event.source_record_id}</strong> · {detail.event.data_class.replace(/_/g, " ")}</p>
+      <p>{prediction ? `Model risk score ${prediction.risk_score.toFixed(3)} · ${prediction.model_version}` : "Risk score unavailable"}</p>
+      <p>{evidence?.summary || evidence?.risk_summary ||
+        (recommendation ? `Review status ${recommendation.status.replace(/_/g, " ")}` : "No recovery recommendation recorded")}</p>
+      <Link to={`/events/${encodeURIComponent(detail.event.event_id)}`}>Open order evidence and review</Link>
+      <p className="muted">The network scenarios below use separate simulation inputs. Confirm applicability to the selected order before proposing a strategy.</p>
+    </>}
+  </section>;
+}
+
 export default function Scenarios() {
+  const demo = useContext(CompetitionDemo);
   const q = useApi<{ scenarios: Scenario[]; strategies: StrategyMeta[]; selections: StrategySelection[]; disclosure: string }>("/v1/scenarios");
   const net = useApi<{ nodes: NetNode[]; links: NetLink[] }>("/v1/twin/network");
   const [selected, setSelected] = useState("");
@@ -124,6 +176,7 @@ export default function Scenarios() {
     <>
       <PageHeader eyebrow="Planning" title="Strategies" badge={<DataMode mode="simulation" />}
         sub="Compare recovery options for a supply disruption using the same simulated scenario. Save a preferred option for planning; this does not approve or apply it." />
+      {!demo && <OrderEvidence />}
       <View q={q}>
         {(d) => {
           const name = (s: string) => {

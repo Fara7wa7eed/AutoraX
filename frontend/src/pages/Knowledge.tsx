@@ -31,7 +31,15 @@ function Answer({ text }: { text: string }) {
 }
 
 interface Citation { chunk_id: string; document_name: string; document_version: string }
-interface Exchange { question: string; answer?: string; citations?: Citation[]; error?: string }
+interface Exchange { question: string; answer?: string; citations?: Citation[]; status?: string; error?: string }
+
+const STATUS_LABELS: Record<string, string> = {
+  no_approved_knowledge: "There are no approved documents for this audience.",
+  no_matching_knowledge: "No approved policy matched this question.",
+  indexing_pending: "Semantic indexing is pending. No approved lexical match was found.",
+  generation_unavailable: "AI generation is unavailable. Showing approved source excerpts.",
+  lexical_match: "Approved source excerpts",
+};
 
 export default function Knowledge() {
   const [question, setQuestion] = useState("");
@@ -51,10 +59,10 @@ export default function Knowledge() {
     try {
       const operational = adminToken.trim();
       const route = demo ? "/v1/knowledge/answer" : operational ? "/v1/knowledge/operations-chat" : "/v1/knowledge/chat";
-      const response = await api<{ answer: string; citations?: Citation[] }>(route, {
+      const response = await api<{ answer: string; citations?: Citation[]; status?: string }>(route, {
         method: "POST", json: demo ? { query: text } : { message: text }, headers: operational ? { "X-Admin-Token": operational } : undefined,
       });
-      result = { question: text, answer: response.answer, citations: response.citations };
+      result = { question: text, answer: response.answer, citations: response.citations, status: response.status };
     } catch (problem) {
       result = { question: text, error: problem instanceof Error ? problem.message : "Could not reach the knowledge assistant." };
     } finally {
@@ -76,6 +84,7 @@ export default function Knowledge() {
             <strong>{message.question}</strong>
             {message.error ? <p className="state error" role="alert">{message.error}</p>
               : message.answer ? <Answer text={message.answer} /> : <p className="muted" role="status">Searching indexed documents…</p>}
+            {message.status && STATUS_LABELS[message.status] && <p className="muted">{STATUS_LABELS[message.status]}</p>}
             {!!message.citations?.length && <ul aria-label="Sources">
               {message.citations.map((citation) => <li key={citation.chunk_id}>
                 {citation.document_name} · version {citation.document_version}

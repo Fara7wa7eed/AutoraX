@@ -76,6 +76,7 @@ export default function App() {
 function OperatorLogin({ named, onLogin }: { named: boolean; onLogin: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,15 +105,26 @@ function OperatorLogin({ named, onLogin }: { named: boolean; onLogin: () => void
     }
   }
 
-  return <main className="content">
-    <h1>Operator sign-in</h1>
-    <form onSubmit={submit}>
-      <p><label>Username <input name="username" autoComplete="username" required maxLength={120}/></label></p>
-      <p><label>Password <input name="password" type="password" autoComplete="current-password" required maxLength={256}/></label></p>
-      <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-      {error && <p role="alert">{error}</p>}
-    </form>
-    <p><a href="/track">Customer portal</a></p>
+  return <main className="auth-shell">
+    <section className="auth-card" aria-labelledby="operator-sign-in">
+      <div className="auth-brand"><BrandMark /><span>AutoraX</span></div>
+      <h1 id="operator-sign-in">Operator sign-in</h1>
+      <p>Access your logistics workspace.</p>
+      <form className="auth-form" onSubmit={submit} aria-busy={busy}>
+        <label className="field">Username
+          <input name="username" autoComplete="username" required maxLength={120} />
+        </label>
+        <label className="field">Password
+          <input name="password" type={showPassword ? "text" : "password"}
+            autoComplete="current-password" required maxLength={256} />
+        </label>
+        <button className="auth-reveal" type="button" aria-pressed={showPassword}
+          onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? "Hide password" : "Show password"}</button>
+        {error && <p className="state error" role="alert">{error}</p>}
+        <button className="btn auth-submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      </form>
+      <a className="auth-portal" href="/track">Customer portal</a>
+    </section>
   </main>;
 }
 
