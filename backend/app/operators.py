@@ -29,6 +29,18 @@ def provision(body: Login, db: Session = Depends(get_db)):
     return {"login": login}
 
 
+@router.put("/v1/workspace/operator-password", dependencies=[Depends(require_admin)])
+def rotate_password(body: Login, db: Session = Depends(get_db)):
+    salt = secrets.token_hex(16)
+    changed = db.execute(update(accounts).where(accounts.c.login == body.login.lower()).values(
+        password_hash=f"{salt}:{password_hash(body.password, salt)}", session_hash=None, expires_at=None,
+    ))
+    if not changed.rowcount:
+        raise ApiError(404, "operator_missing", "The operator account does not exist.")
+    db.commit()
+    return {"status": "rotated"}
+
+
 @router.post("/v1/workspace/operator-session")
 def sign_in(body: Login, db: Session = Depends(get_db)):
     login = body.login.lower()

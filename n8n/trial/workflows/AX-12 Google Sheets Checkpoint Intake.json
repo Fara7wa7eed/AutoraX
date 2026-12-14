@@ -3,23 +3,41 @@
   "nodes": [
     {
       "parameters": {
-        "rule": {
-          "interval": [
+        "pollTimes": {
+          "item": [
             {
-              "field": "minutes"
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
             }
           ]
-        }
+        },
+        "event": "rowAdded",
+        "documentId": {
+          "__rl": true,
+          "value": "SELECT_TRACKING_SHEET",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "options": {}
       },
-      "name": "Poll intake sheet every five minutes",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
+      "name": "Google Sheets row added",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
       "position": [
         0,
         0
       ],
       "id": "55385730-88cd-43ce-b140-eef62ff4663d",
-      "disabled": true
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "name": "AutoraX Sheets Trigger"
+        }
+      }
     },
     {
       "parameters": {},
@@ -62,7 +80,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst rows = $input.all();\nif (!rows.length || rows.length > 500) throw Error('Supply 1 to 500 rows.');\nconst required = ['source','external_id','event_id','occurred_at','stage','location'];\nconst optional = ['estimated_delivery','inventory_units','capacity_units','incident_reference'];\nreturn rows.map((item,index)=>{\n  const payload = {};\n  for (const field of [...required,...optional]) {\n    const value = item.json[field];\n    if (value === undefined || value === null || String(value).trim() === '') continue;\n    payload[field] = ['inventory_units','capacity_units'].includes(field) ? Number(value) : String(value).trim();\n  }\n  return {json:{row:index+2,payload}};\n});\n"
+        "jsCode": "\nconst rows = $input.all();\nif (rows.length > 500) throw Error('Supply 1 to 500 rows.');\nconst required = ['source','external_id','event_id','occurred_at','stage','location'];\nconst optional = ['estimated_delivery','inventory_units','capacity_units','incident_reference'];\nreturn rows.map((item,index)=>{\n  const payload = {};\n  for (const field of [...required,...optional]) {\n    const value = item.json[field];\n    if (value === undefined || value === null || String(value).trim() === '') continue;\n    payload[field] = ['inventory_units','capacity_units'].includes(field) ? Number(value) : String(value).trim();\n  }\n  return {json:{row:item.json.row_number ?? null,payload}};\n});\n"
       },
       "name": "Normalize checkpoint fields",
       "type": "n8n-nodes-base.code",
@@ -122,17 +140,6 @@
     }
   ],
   "connections": {
-    "Poll intake sheet every five minutes": {
-      "main": [
-        [
-          {
-            "node": "Read configured checkpoint sheet",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Read configured checkpoint sheet": {
       "main": [
         [
@@ -171,6 +178,17 @@
         [
           {
             "node": "Read configured checkpoint sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets row added": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
             "type": "main",
             "index": 0
           }

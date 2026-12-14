@@ -87,15 +87,19 @@ Use the workspace values in place of the example counts. Set `scheduled_remainin
 | 13 | `a67d0827-88db-4e5f-bb40-ce09f1310b2b` | `N8N_TELEGRAM_DISPATCH_WEBHOOK_URL` |
 | 14 | `autorax-customer-email-dispatch` | `N8N_CUSTOMER_EMAIL_WEBHOOK_URL`, one email per workflow start |
 
-6. Enable only the required daily schedules after checking usage. The complete set is AX-04 at 07:00, AX-05 at 07:15, AX-08 at 07:30 and AX-15 at 08:00 Africa/Cairo. AX-07/10/12/13/14/19/20 have their polling nodes disabled. When configured, the running backend checks its durable notification queues every minute and skips empty queues. A database lease throttles each dispatch stream and the budget guard pauses starts when quota is unavailable. On Vercel, the authenticated daily recovery job checks the saved queues instead. The continuous worker is disabled. Manual drains must be counted separately. Reconcile uncertain email before retrying.
+6. Enable only the required daily schedules after checking usage. The complete set is AX-04 at 07:00, AX-05 at 07:15, AX-08 at 07:30 and AX-15 at 08:00 Africa/Cairo. AX-07/10/13/14/19/20 retain disabled historical polling. AX-12 uses the native Sheets Trigger at five-minute checks. When configured, the running backend checks its durable notification queues every minute and skips empty queues. A database lease throttles each dispatch stream and the budget guard pauses starts when quota is unavailable. On Vercel, the authenticated daily recovery job checks the saved queues instead. The continuous worker is disabled. Manual drains must be counted separately. Reconcile uncertain email before retrying.
 
-## 5. Install Google Sheets tracking
+## 5. Connect Google Sheets tracking
 
-1. Use a tracking tab with the header in [shipment_checkpoints.csv](data/samples/shipment_checkpoints.csv). Format IDs and timestamp strings as plain text or use correctly typed spreadsheet dates. Use the same `external_id` only when replaying the exact same checkpoint. For a corrected observation, keep the old evidence and submit a new source ID and a later observation time. Stale and conflicting updates are rejected.
-2. Put the [Apps Script](deploy/google-sheets-checkpoints.gs) in a standalone Apps Script project controlled by the integration owner. Keeping it standalone prevents ordinary spreadsheet editors from accessing the script and its credentials. Set the script properties `AUTORAX_API_ORIGIN`, `AUTORAX_CHECKPOINT_TOKEN` and `AUTORAX_CHECKPOINT_TAB`. The token must match the backend’s `CHECKPOINT_SOURCE_TOKEN`.
-3. In the script project, install an **On edit** trigger for `onCheckpointEdit` from the intended spreadsheet. For a standalone script, use the editor to run a temporary one-time setup function with `ScriptApp.newTrigger('onCheckpointEdit').forSpreadsheet('<spreadsheet id>').onEdit().create()`. The owner must authorize spreadsheet and outbound requests. Test with a staff editor and grant only the project access Google requires for their trigger to run. Remove the temporary setup function after installation. [Google Apps Script installable triggers](https://developers.google.com/apps-script/guides/triggers/installable)
-4. For API-written rows, use controlled AX-12 with the specific source tab or the adapter from a trusted editor in an isolated test sheet. `reconcileSelectedCheckpointRows` uses the active selection and requires a spreadsheet-bound context. Keep that project restricted if the scoped credential is stored there.
-5. Test a new synthetic checkpoint against an existing tracked order. Repeat the same row to verify deduplication, then attempt a conflicting ID and an older scan. On the customer page, wait for the ordinary refresh and verify the timestamp and message correspond to the latest recorded checkpoint.
+1. Use the header in [Synthetic_Checkpoints.csv](data/demonstration/Synthetic_Checkpoints.csv).
+   Format event IDs and timezone-aware timestamps as text. Append new observations with unique `external_id` values.
+2. In AX-12 set the same authorized document ID and sheet tab on the native Google Sheets Trigger and manual read node.
+   Bind the trigger OAuth credential and the ordinary Google Sheets OAuth credential. The trigger checks every five minutes
+   for appended rows. Keep the workflow unpublished until both nodes can read the sheet.
+3. Bind an authorized backend header to the submit node. Check a synthetic order, repeat its source ID to confirm
+   deduplication, and verify the canonical checkpoint and customer tracking change separately.
+4. Use the manual path for older rows missed before activation. It retains per-row outcomes and limits requests to
+   500 input rows. Reusing a source ID with changed data produces a conflict; append a corrected observation with a new ID.
 
 ## 6. Demonstrate and submit
 

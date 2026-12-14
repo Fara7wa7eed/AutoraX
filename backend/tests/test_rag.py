@@ -160,4 +160,4 @@ def test_knowledge_chat_requires_operator_authorization(client):
     body = {"message": "Who approves?"}
     assert client.post(path, json=body).status_code == 401
     result = client.post(path, headers={"X-Admin-Token": "test-admin"}, json=body)
-    assert result.json() == {"answer": "There is insufficient verified evidence to answer.", "citations": []}
+    assert result.json() == {"answer": "There is insufficient verified evidence to answer.", "citations": [], "status": "no_approved_knowledge"}
