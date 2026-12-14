@@ -99,6 +99,8 @@ async def workspace_access(request, call_next):
     if settings.autorax_mode == "competition_demo":
         return await demo_access(request, call_next)
     path = request.url.path
+    if request.method == "GET" and path == "/internal/recover-pending":
+        return await call_next(request)
     if request.method == "POST" and path == "/v1/workspace/operator-session":
         return await call_next(request)
     if request.method == "POST" and path == "/v1/dispatch/source-movements":

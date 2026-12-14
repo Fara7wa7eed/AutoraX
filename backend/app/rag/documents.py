@@ -113,6 +113,8 @@ def ingest(db: Session, *, filename: str, content: bytes, category: str, source:
                                   created_at=now, last_modified=now))
         db.commit()
         raise
+    if settings.autorax_isolated_schema:
+        raise ApiError(503, "persistent_document_storage_required", "Hosted uploads require durable document storage.")
     store = Path(settings.managed_knowledge_dir) if settings.managed_knowledge_dir else Path(settings.knowledge_dir) / "managed"
     store.mkdir(parents=True, exist_ok=True)
     dest = store / f"{doc_id}-{version}{ext}"

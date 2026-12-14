@@ -5,14 +5,14 @@ import os
 import re
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import text
 
 from . import errors, migrate
-from .workspace_access import issue_operator_session, workspace_access
+from .workspace_access import issue_operator_session, matches, workspace_access
 from .config import settings
 from .db import SessionLocal, engine
 from .predictor import get_predictor
@@ -149,6 +149,17 @@ if settings.autorax_mode == "pilot":
 
 from .operators import router as operator_router
 app.include_router(operator_router)
+
+
+@app.get("/internal/recover-pending", include_in_schema=False)
+def recover_pending(authorization: str = Header(default=""), x_admin_token: str = Header(default="")):
+    scheme, _, token = authorization.partition(" ")
+    cron_authorized = scheme.lower() == "bearer" and matches(token, os.getenv("CRON_SECRET", ""))
+    if not cron_authorized and not matches(x_admin_token, settings.admin_token):
+        raise errors.ApiError(401, "recovery_auth", "Recovery authorization required.")
+    from .notification_dispatch import dispatch_due
+    dispatch_due()
+    return {"status": "checked"}
 
 
 @app.get("/v1/workspace")
