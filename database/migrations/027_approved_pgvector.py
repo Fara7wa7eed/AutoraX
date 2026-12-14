@@ -28,7 +28,7 @@ def upgrade(conn):
             conn.exec_driver_sql("ALTER TABLE approved_knowledge_vectors ENABLE ROW LEVEL SECURITY")
             conn.exec_driver_sql("""
                 UPDATE documents
-                SET metadata_json = jsonb_set(metadata_json, '{vector_status}', '"pending"')
+                SET metadata_json = jsonb_set(CAST(metadata_json AS jsonb), '{vector_status}', '"pending"')
                 WHERE metadata_json ->> 'vector_status' = 'indexed'
                   AND NOT EXISTS (SELECT 1 FROM approved_knowledge_vectors v WHERE v.chunk_id = documents.chunk_id)
             """)
