@@ -79,15 +79,16 @@ test("Orders links to live CSV progress instead of showing a manual intake form"
   await expect(page.getByText("No matching runs")).toBeVisible();
 });
 
-test("Knowledge sends the question to the n8n bridge", async ({ page }) => {
-  await page.route("**/v1/knowledge/n8n-chat", async (route) => {
+test("Knowledge displays sources from the Python assistant", async ({ page }) => {
+  await page.route("**/v1/knowledge/chat", async (route) => {
     expect(route.request().postDataJSON()).toEqual({ message: "Who approves a shipping upgrade?" });
-    await route.fulfill({ json: { answer: "A supervisor approves the upgrade. Source: Late-Delivery Policy, S6." } });
+    await route.fulfill({ json: { answer: "A supervisor approves the upgrade. Source: Late-Delivery Policy, S6.", citations: [{ chunk_id: "fixture-1", document_name: "Late-Delivery Policy", document_version: "1" }] } });
   });
   await page.goto("/knowledge");
   await page.getByLabel("Your question").fill("Who approves a shipping upgrade?");
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByText(/A supervisor approves.*S6/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Sources" })).toContainText("Late-Delivery Policy");
   await expect(page.getByText("Document library")).toHaveCount(0);
 });
 

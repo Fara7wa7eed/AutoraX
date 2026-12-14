@@ -30,7 +30,8 @@ function Answer({ text }: { text: string }) {
   </div>;
 }
 
-interface Exchange { question: string; answer?: string; error?: string }
+interface Citation { chunk_id: string; document_name: string; document_version: string }
+interface Exchange { question: string; answer?: string; citations?: Citation[]; error?: string }
 
 export default function Knowledge() {
   const [question, setQuestion] = useState("");
@@ -49,33 +50,37 @@ export default function Knowledge() {
     let result: Exchange;
     try {
       const operational = adminToken.trim();
-      const route = demo ? "/v1/knowledge/answer" : operational ? "/v1/knowledge/operations-chat" : "/v1/knowledge/n8n-chat";
-      const response = await api<{ answer: string }>(route, {
+      const route = demo ? "/v1/knowledge/answer" : operational ? "/v1/knowledge/operations-chat" : "/v1/knowledge/chat";
+      const response = await api<{ answer: string; citations?: Citation[] }>(route, {
         method: "POST", json: demo ? { query: text } : { message: text }, headers: operational ? { "X-Admin-Token": operational } : undefined,
       });
-      result = { question: text, answer: response.answer };
+      result = { question: text, answer: response.answer, citations: response.citations };
     } catch (problem) {
-      result = { question: text, error: problem instanceof Error ? problem.message : "Could not reach the Knowledge workflow." };
+      result = { question: text, error: problem instanceof Error ? problem.message : "Could not reach the knowledge assistant." };
     } finally {
       setBusy(false);
     }
     setMessages((previous) => [...previous.slice(0, -1), result]);
   }
 
-  const assistantUrl = (import.meta.env.VITE_N8N_ASSISTANT_URL as string | undefined)?.trim();
 
   return <>
     <PageHeader eyebrow="Knowledge" title="Knowledge assistant"
       sub="Ask about delivery policy and supply-chain procedures."
-      actions={!demo && assistantUrl ? <a className="btn ghost" href={assistantUrl} target="_blank" rel="noreferrer">Open n8n assistant ↗</a> : undefined} />
+    />
     <div className="knowledge-layout">
       <section className="card stack">
-        <div className="card-head"><h2>Ask the knowledge base</h2><span className="pill">{demo ? "Policy" : "n8n"}</span></div>
+        <div className="card-head"><h2>Ask the knowledge base</h2><span className="pill">Policy</span></div>
         <div className="knowledge-messages" aria-live="polite">
           {messages.map((message, index) => <article className="knowledge-exchange" key={index}>
             <strong>{message.question}</strong>
             {message.error ? <p className="state error" role="alert">{message.error}</p>
               : message.answer ? <Answer text={message.answer} /> : <p className="muted" role="status">Searching indexed documents…</p>}
+            {!!message.citations?.length && <ul aria-label="Sources">
+              {message.citations.map((citation) => <li key={citation.chunk_id}>
+                {citation.document_name} · version {citation.document_version}
+              </li>)}
+            </ul>}
           </article>)}
         </div>
         <form onSubmit={ask} className="stack">
