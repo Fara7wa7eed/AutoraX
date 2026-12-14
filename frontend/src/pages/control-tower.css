@@ -93,3 +93,6 @@ button.tower-metric:hover {border-color:var(--accent)}
 
 .customer-destinations { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
 .customer-destinations [aria-current=page] { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.customer-sign-in {width:min(100%,29rem);margin-inline:auto;padding:clamp(1.25rem,5vw,2.5rem)}
+.customer-sign-in .auth-reveal,.customer-sign-in .auth-portal {color:var(--accent)}

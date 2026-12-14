@@ -207,7 +207,7 @@ export default function Customer() {
       {!demo && !session && <button type="button" className="btn" onClick={()=>setNamed(!named)}>
         {named?tr("Use a private tracking code","استخدم كود التتبع"):tr("Sign in to my orders","سجّل الدخول لطلباتك")}
       </button>}
-      {!demo && !session && named && <form className="auth-card auth-form customer-sign-in" aria-busy={busy} onSubmit={e=>{e.preventDefault();void signIn(e.currentTarget)}}>
+      {!demo && !session && named && <form className="card customer-shipment auth-form customer-sign-in" aria-busy={busy} onSubmit={e=>{e.preventDefault();void signIn(e.currentTarget)}}>
         <h2>{tr("Customer sign-in","دخول العملاء")}</h2>
         <label className="field">{tr("Username","اسم المستخدم")}<input name="login" autoComplete="username" required/></label>
         <label className="field">{tr("Password","كلمة السر")}<input name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required/></label>
