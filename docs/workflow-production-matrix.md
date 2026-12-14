@@ -34,3 +34,7 @@ The seven tests in `backend/tests/test_automation_workflows.py` expect the old `
 AX-07 reconciles reviews through FastAPI. Review completion does not approve or index a knowledge document automatically.
 Python AI, embedding and retrieval use no n8n webhooks. PostgreSQL provides pgvector and approved BM25 fallback. Confirm the actual usage and expiry in the n8n workspace before activating schedules.
 Preserve 600 operations, 300 testing and demonstration, and 100 emergency executions within the actual remaining allocation.
+
+## Workspace audit on 14 December 2026
+
+The live workspace at diva6.app.n8n.cloud showed one published copy of each AX-01 through AX-15. The native Sheets workflow was labeled “AX-12 Google Sheets Checkpoint Intake - Live.” Duplicate AX-01 and AX-07 drafts were left in place. AX-16/17/19/20 were unpublished and AX-18 was absent from the observed list. The tenant banner reported 0 of 1,000 executions used and 14 days left. The backend trial snapshot was unconfigured. Provider receipts and credential compatibility remain separate acceptance checks.

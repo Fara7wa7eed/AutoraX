@@ -177,3 +177,14 @@ The ZIP contains database results only. n8n execution payloads, Qdrant storage, 
 ## Shipment recovery operations
 
 [Recovery setup, credentials, API and demonstrations](docs/phase2-handover.md) · [Workflow inventory](docs/workflow-inventory.md) · [Audit](docs/platform-audit.md)
+
+## Competition review
+
+- [Current public demonstration](https://project-574fr.vercel.app/)
+- [Protected operator preview](https://project-574fr-git-codex-autorax-submission-autorax.vercel.app/)
+- [Protected preview customer portal](https://project-574fr-git-codex-autorax-submission-autorax.vercel.app/track)
+- [Backend readiness](https://project-ksmvb.vercel.app/ready)
+- [Acceptance record](docs/FINAL_ACCEPTANCE.md) and [deployment guide](DEPLOY_TONIGHT.md)
+- [Synthetic orders and tracking inputs](data/demonstration/) and [demonstration policies](knowledge/demonstration/)
+
+A named operator signs in to the protected workspace. A limited customer account can view its assigned orders, such as AX-SYNTH-001 or AX-SYNTH-002. Assigned reviewers receive their verification material through the project owner. The dispatch desk requires a separate privileged credential. Credentials are provided only in the private handover.
