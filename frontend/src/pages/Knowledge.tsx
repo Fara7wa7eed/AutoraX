@@ -2,6 +2,7 @@ import { CompetitionDemo } from "../demo";
 import { useContext, useState } from "react";
 import { api } from "../api/client";
 import { PageHeader } from "../components";
+import { policySections, policyTakeaway } from "./policyReading";
 
 const QUESTIONS = [
   ["Shipping approval", "Who approves using a faster shipping method?"],
@@ -30,16 +31,42 @@ function Answer({ text }: { text: string }) {
   </div>;
 }
 
-interface Citation { chunk_id: string; document_name: string; document_version: string }
+interface Citation { chunk_id: string; document_name: string; document_version: string; excerpt?: string }
 interface Exchange { question: string; answer?: string; citations?: Citation[]; status?: string; error?: string }
 
 const STATUS_LABELS: Record<string, string> = {
   no_approved_knowledge: "There are no approved documents for this audience.",
   no_matching_knowledge: "No approved policy matched this question.",
-  indexing_pending: "Semantic indexing is pending. No approved lexical match was found.",
+  indexing_pending: "No matching approved policy was found. Some documents are still being prepared for search.",
   generation_unavailable: "AI generation is unavailable. Showing approved source excerpts.",
-  lexical_match: "Approved source excerpts",
 };
+
+function KnowledgeAnswer({ message }: { message: Exchange }) {
+  const sources = message.citations ?? [];
+  const excerptAnswer = message.status === "lexical_match" || message.status === "generation_unavailable";
+  const first = sources[0]?.excerpt;
+  const takeaway = excerptAnswer && first ? policyTakeaway(first, message.question) : undefined;
+  return <>
+    {takeaway ? <div className="knowledge-response">
+      <h3>{takeaway.label}</h3>
+      <p>{takeaway.text}</p>
+    </div> : <Answer text={message.answer ?? ""} />}
+    {sources.length > 0 && <details className="policy-references" open={!excerptAnswer}>
+      <summary>Sources and policy details ({sources.length})</summary>
+      <ul aria-label="Sources">
+        {sources.map(source => {
+          const sections = source.excerpt ? policySections(source.excerpt) : [];
+          return <li key={source.chunk_id}>
+            <strong>{source.document_name.replace(/\.md$/i, "")}</strong>
+            <span className="muted"> · version {source.document_version}</span>
+            {sections.map((section, index) => <p key={index}><b>{section.label}:</b> {section.text}</p>)}
+            {!sections.length && source.excerpt && <p>{source.excerpt}</p>}
+          </li>;
+        })}
+      </ul>
+    </details>}
+  </>;
+}
 
 export default function Knowledge() {
   const [question, setQuestion] = useState("");
@@ -83,13 +110,8 @@ export default function Knowledge() {
           {messages.map((message, index) => <article className="knowledge-exchange" key={index}>
             <strong>{message.question}</strong>
             {message.error ? <p className="state error" role="alert">{message.error}</p>
-              : message.answer ? <Answer text={message.answer} /> : <p className="muted" role="status">Searching indexed documents…</p>}
+              : message.answer ? <KnowledgeAnswer message={message} /> : <p className="muted" role="status">Searching indexed documents…</p>}
             {message.status && STATUS_LABELS[message.status] && <p className="muted">{STATUS_LABELS[message.status]}</p>}
-            {!!message.citations?.length && <ul aria-label="Sources">
-              {message.citations.map((citation) => <li key={citation.chunk_id}>
-                {citation.document_name} · version {citation.document_version}
-              </li>)}
-            </ul>}
           </article>)}
         </div>
         <form onSubmit={ask} className="stack">

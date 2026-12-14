@@ -555,3 +555,9 @@ body { background-image: radial-gradient(900px 520px at 18% -8%, var(--bg-glow-1
 .auth-submit { width: 100%; justify-content: center; }
 .auth-portal { display: inline-block; margin-top: 1rem; color: #add5ff; }
 .auth-card :focus-visible { outline: 2px solid #8ec8ff; outline-offset: 3px; }
+
+.policy-references { margin-top: .6rem; font: inherit; overflow-wrap: anywhere; }
+.policy-references summary { color: var(--accent); cursor: pointer; }
+.policy-references ul { margin: .65rem 0 0; padding-inline-start: 1.25rem; }
+.policy-references li + li { margin-top: .75rem; }
+.policy-references p { margin: .25rem 0 .5rem; line-height: 1.55; }
