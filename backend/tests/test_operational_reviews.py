@@ -111,28 +111,14 @@ def test_authorization_and_post_commit_retry(client, monkeypatch, tmp_path):
     assert sync(client)["updated"] == 1
 
 
-def test_english_arabic_and_general_chat_use_separate_n8n_routes(client, monkeypatch, tmp_path):
-    token = tmp_path / "token.txt"
-    token.write_text("x" * 43)
-    monkeypatch.setattr(settings, "n8n_operational_token_file", str(token))
-    monkeypatch.setattr(settings, "n8n_operational_chat_webhook_url", "https://n8n.example/webhook/operations")
-    monkeypatch.setattr(settings, "n8n_knowledge_webhook_url", "https://n8n.example/webhook/general")
-    responses = {"Was ORD-02 approved?": "Approved", "هل تمت الموافقة على الطلب؟": "تمت الموافقة", "Shipping policy?": "Policy S6"}
-
-    def mock_n8n(url, *, json, **kwargs):
-        question = json["message"]
-        if question == "Shipping policy?":
-            assert url.endswith("/general")
-            assert "headers" not in kwargs
-        else:
-            assert url.endswith("/operations")
-            assert kwargs["headers"]["X-Admin-Token"] == "x" * 43
-        return httpx.Response(200, json={"Response": responses[question]}, request=httpx.Request("POST", url))
-
-    monkeypatch.setattr(rag.httpx, "post", mock_n8n)
-    for question, answer in responses.items():
-        path = "n8n-chat" if question == "Shipping policy?" else "operations-chat"
-        assert client.post(f"/v1/knowledge/{path}", headers=ADMIN, json={"message": question}).json() == {"answer": answer}
+def test_english_arabic_and_general_chat_use_python(client, monkeypatch):
+    monkeypatch.setattr(settings, "python_rag_enabled", True)
+    monkeypatch.setattr(rag.approved, "answer",
+                        lambda db, message, audience, *, generate: {"answer": message, "audience": audience})
+    for question in ("Was ORD-02 approved?", "هل تمت الموافقة على الطلب؟", "Shipping policy?"):
+        for route in ("n8n-chat", "operations-chat"):
+            response = client.post(f"/v1/knowledge/{route}", headers=ADMIN, json={"message": question})
+            assert response.json() == {"answer": question, "audience": "operator"}
 
 
 def test_n8n_workflows_keep_public_agent_unprivileged():

@@ -5,13 +5,11 @@ import hmac
 import json
 import time
 
-import httpx
 from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .automation_budget import reserve
 from .db import get_db
 from .errors import ApiError
 from .models import Event, Prediction, Recommendation, notices, tracking, source_movements
@@ -41,26 +39,6 @@ def scope(token, purpose):
     if expires <= time.time() or kind != purpose:
         raise denied
     return subject
-
-
-def webhook_headers():
-    if settings.n8n_webhook_token:
-        return {"X-AutoraX-Webhook-Token": settings.n8n_webhook_token}
-    return {"X-AutoraX-Agent": settings.n8n_agent_secret}
-
-
-def invoke(url, subject, purpose, question):
-    if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32 or not reserve(2):
-        return None
-    try:
-        response = httpx.post(url, headers=webhook_headers(),
-                              json={"scope": issue(subject, purpose), "question": question},
-                              timeout=22, follow_redirects=False)
-        response.raise_for_status()
-        output = response.json().get("output")
-        return output.strip()[:2400] if isinstance(output, str) and output.strip() else None
-    except (httpx.HTTPError, ValueError, AttributeError):
-        return None
 
 
 @router.get("/v1/agent-tools/customer")
@@ -134,71 +112,32 @@ def investigate(event_id: str, body: Question, db: Session = Depends(get_db)):
         if any(term in question for term in ("simulation","digital twin","محاكاة")):
             evidence["digital_twin"] = twin_evidence(db,event_id,None,resolve_mapping(db,event_id))
         return python_answer(db,body.question,"operator",evidence)
-    answer = invoke(settings.n8n_operator_agent_webhook_url, event_id, "operator", body.question)
-    if answer is None:
-        raise ApiError(503, "agent_unavailable", "The n8n investigation agent is unavailable. Review the recorded checkpoint.")
-    return {"answer": answer}
+    evidence = order_evidence(db, event)
+    current = evidence["current"]
+    answer = (f"Latest recorded checkpoint: {current['stage']} at {current['location']}."
+              if current else "No checkpoint has been recorded.")
+    return {"answer": answer, "citations": []}
 
-def approved_knowledge(query, audience, db=None):
-    if settings.python_rag_enabled:
-        from .rag.approved import retrieve
-        return {"source":"Python / Qdrant approved collection","hits":retrieve(db,query,audience)}
-    url = settings.n8n_approved_knowledge_webhook_url
-    if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32 or not reserve(2):
-        return None
-    try:
-        response = httpx.post(url, headers={"X-AutoraX-Agent": settings.n8n_agent_secret},
-            json={"query":query,"audience":audience}, timeout=10, follow_redirects=False)
-        response.raise_for_status()
-        raw = response.json()
-        if not isinstance(raw,list):
-            return None
-        evidence = []
-        for item in raw[:4]:
-            if not isinstance(item,dict) or not isinstance(item.get("document"),dict):
-                continue
-            document = item["document"]
-            metadata = document.get("metadata")
-            if not isinstance(metadata,dict) or metadata.get("approval") != "approved":
-                continue
-            kind = metadata.get("kind")
-            if kind not in ("policy","resolved_case") or (kind=="resolved_case" and not metadata.get("verification_ref")):
-                continue
-            if (audience=="customer" and (metadata.get("visibility")!="customer" or kind!="policy")):
-                continue
-            if not all(metadata.get(key) for key in ("source","version","approval_ref")):
-                continue
-            evidence.append({"kind":kind, "source":str(metadata["source"])[:200],
-                "version":str(metadata["version"])[:60], "approval_ref":str(metadata["approval_ref"])[:120],
-                "verification_ref":str(metadata.get("verification_ref",""))[:120],
-                "excerpt":str(document.get("pageContent",""))[:900]})
-        return {"source":"n8n / Qdrant approved collection","hits":evidence}
-    except (httpx.HTTPError, ValueError, TypeError):
-        return None
+
+def approved_knowledge(query, audience, db):
+    from .rag.approved import retrieve
+
+    return {"source": "Python approved knowledge",
+            "hits": retrieve(db, query, audience, semantic=settings.python_rag_enabled)}
 
 
 @router.get("/v1/agent-tools/customer/policy")
 def customer_policy(q: str = Query(min_length=2,max_length=240), x_agent_scope: str = Header(""),
                     db: Session = Depends(get_db)):
     customer_evidence(x_agent_scope,db)
-    return approved_knowledge(q,"customer",db) or {"source":"unavailable","hits":[]}
+    return approved_knowledge(q, "customer", db)
 
 
 @router.get("/v1/agent-tools/operator/policy")
 def operator_policy(q: str = Query(min_length=2, max_length=240), x_agent_scope: str = Header(""),
                     db: Session = Depends(get_db)):
-    from .rag.retriever import search
-
     require_operational_order(db, scope(x_agent_scope, "operator"))
-    approved = approved_knowledge(q,"operator",db)
-    if approved is not None and approved["hits"]:
-        return approved
-    if settings.python_rag_enabled:
-        return {"source":"Python / Qdrant approved collection","hits":[]}
-    matches = search(db, q, k=4, doc_id="late_delivery_policy")
-    return {"document_status":"draft for team approval", "source":"AutoraX late-delivery policy",
-            "hits":[{"rule":hit.chunk.rule_id, "version":hit.chunk.doc_version, "excerpt":hit.chunk.text[:800]}
-                    for hit in matches]}
+    return approved_knowledge(q, "operator", db)
 
 
 @router.get("/v1/agent-tools/operator/twin")

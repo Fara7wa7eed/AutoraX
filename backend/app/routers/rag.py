@@ -3,7 +3,6 @@ import re
 import hashlib
 from typing import Literal
 
-import httpx
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -19,7 +18,6 @@ from ..rag import approved
 from ..models import Document, KnowledgeAsset, KnowledgeConflictReview, WorkflowExecution, utcnow
 from ..errors import ApiError
 from ..schemas import EvidenceStatus
-from ..review_sync import operational_headers
 from .operational_reviews import require_operational_admin
 from .ops import require_admin
 
@@ -30,50 +28,19 @@ class KnowledgeQuestion(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
 
 
-@router.post("/knowledge/n8n-chat")
-def n8n_knowledge_chat(body: KnowledgeQuestion, db: Session = Depends(get_db)) -> dict:
-    if settings.python_rag_enabled:
-        return approved.answer(db, body.message, "operator")
-    message = body.message.strip()
-    if not message:
-        raise ApiError(422, "empty_question", "Enter a question.")
-    url = settings.n8n_knowledge_webhook_url.strip()
-    if not url:
-        raise ApiError(503, "knowledge_workflow_not_configured", "The n8n Knowledge workflow is not connected.")
-    try:
-        response = httpx.post(url, params={"message": message}, json={"message": message}, timeout=90)
-        if response.status_code == 404:
-            raise ApiError(503, "knowledge_workflow_inactive", "The n8n ChatBot webhook is inactive. Activate RAG_autorax in n8n to connect it.")
-        response.raise_for_status()
-        data = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise ApiError(502, "knowledge_workflow_unavailable", "The n8n Knowledge workflow could not answer. Try again shortly.") from exc
-    answer = data.get("Response") if isinstance(data, dict) else None
-    if not isinstance(answer, str) or not answer.strip():
-        raise ApiError(502, "knowledge_answer_missing", "The n8n workflow returned no answer.")
-    return {"answer": answer}
+def require_knowledge_session(request: Request):
+    # Production requests pass authenticated workspace middleware before reaching this route.
+    if not settings.require_production_config and not settings.workspace_password:
+        require_admin(request.headers.get("X-Admin-Token", ""))
 
 
+@router.post("/knowledge/chat", dependencies=[Depends(require_knowledge_session)])
+@router.post("/knowledge/n8n-chat", dependencies=[Depends(require_knowledge_session)], include_in_schema=False)
 @router.post("/knowledge/operations-chat", dependencies=[Depends(require_operational_admin)])
-def n8n_operations_chat(body: KnowledgeQuestion, db: Session = Depends(get_db)) -> dict:
-    if settings.python_rag_enabled:
-        return approved.answer(db, body.message, "operator")
-    message = body.message.strip()
-    if not message:
+def knowledge_chat(body: KnowledgeQuestion, db: Session = Depends(get_db)) -> dict:
+    if not body.message.strip():
         raise ApiError(422, "empty_question", "Enter a question.")
-    url = settings.n8n_operational_chat_webhook_url.strip()
-    if not url:
-        raise ApiError(503, "operational_workflow_unconfigured", "The operational n8n workflow is not connected.")
-    try:
-        response = httpx.post(url, json={"message": message}, headers=operational_headers(), timeout=90)
-        response.raise_for_status()
-        data = response.json()
-    except (OSError, ValueError, httpx.HTTPError) as exc:
-        raise ApiError(502, "operational_workflow_unavailable", "The operational workflow could not answer.") from exc
-    answer = data.get("Response") if isinstance(data, dict) else None
-    if not isinstance(answer, str) or not answer.strip():
-        raise ApiError(502, "operational_answer_missing", "The operational workflow returned no answer.")
-    return {"answer": answer}
+    return approved.answer(db, body.message, "operator", generate=settings.python_rag_enabled)
 
 
 def policy_path() -> Path:
@@ -135,10 +102,11 @@ class KnowledgeApprovalIn(BaseModel):
 
 
 @router.get("/knowledge/vector-health", dependencies=[Depends(require_admin)])
-def vector_health() -> dict:
-    collections = [approved.inspect_collection(audience) for audience in ("customer","operator")]
+def vector_health(db: Session = Depends(get_db)) -> dict:
+    vector = bool(approved.vector_storage(db.connection()))
     approved.embed(["AutoraX provider readiness"])
-    return {"collections":collections,"embeddings":"verified"}
+    return {"retrieval": "pgvector" if vector else "bm25", "embeddings": "verified",
+            "dimensions": approved.DIMENSIONS}
 
 
 @router.put("/knowledge/documents/{doc_id}/approval", dependencies=[Depends(require_admin)])

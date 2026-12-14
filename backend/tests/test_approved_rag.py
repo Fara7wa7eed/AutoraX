@@ -18,34 +18,24 @@ def test_durable_index_citations_and_audience(client, monkeypatch):
     assert client.put("/v1/knowledge/documents/test-policy/approval", headers=admin, json={
         "audience": "customer", "version": "1", "approval_ref": "synthetic-review",
     }).status_code == 200
-    monkeypatch.setattr(approved, "inspect_collection", Mock())
-    embed = Mock(return_value=[[0.0] * approved.DIMENSIONS])
+    embed = Mock()
     monkeypatch.setattr(approved, "embed", embed)
-    points = []
-
-    def vector_api(method, audience, path, body):
-        if method == "PUT":
-            points.extend(body["points"])
-        return {"result": {"points": points}}
-
-    monkeypatch.setattr(approved, "qdrant", vector_api)
     monkeypatch.setattr(approved, "openai", Mock(return_value={
         "choices": [{"message": {"content": "Tuesday [K1]"}}],
     }))
     with SessionLocal() as db:
-        assert approved.drain_pending(db) == {"indexed": 1, "deleted": 0}
+        assert approved.drain_pending(db) == {"indexed": 0, "deleted": 0}
     with SessionLocal() as db:
-        embed.reset_mock()
-        assert approved.drain(db, "customer") == {"indexed": 0, "deleted": 0}
-        embed.assert_not_called()
-        assert not approved.retrieve(db, "When?", "operator")
+        assert not approved.retrieve(db, "Synthetic delivery", "operator")
+        assert approved.retrieve(db, "Synthetic delivery", "customer")[0]["document_id"] == "test-policy"
+    embed.assert_not_called()
     probe = client.post("/v1/knowledge/verify-python", headers=admin, json={
-        "audience": "customer", "question": "When?", "expected_document_id": "test-policy",
+        "audience": "customer", "question": "Synthetic delivery", "expected_document_id": "test-policy",
     })
     assert probe.json()["expected_document_cited"] is True
     assert client.delete("/v1/knowledge/documents/test-policy/approval", headers=admin).status_code == 200
     with SessionLocal() as db:
-        assert not approved.retrieve(db, "When?", "customer")
+        assert not approved.retrieve(db, "Synthetic delivery", "customer")
         assert approved.drain_pending(db) == {"indexed": 0, "deleted": 1}
 
 

@@ -57,10 +57,6 @@ class Settings(BaseSettings):
     retrieval_backend: Literal["bm25", "openai"] = "bm25"
     embedding_model: str = "text-embedding-3-large"
     python_rag_enabled: bool = False
-    qdrant_url: str = ""
-    qdrant_api_key: str = ""
-    qdrant_customer_collection: str = "autorax_approved_customer"
-    qdrant_operator_collection: str = "autorax_approved_operator"
     recovery_approval_hours: int = Field(4, ge=1, le=720)
     recovery_reminder_minutes: int = Field(60, ge=1, le=1440)
     recovery_max_interventions: int = Field(2, ge=1, le=10)
@@ -75,12 +71,7 @@ class Settings(BaseSettings):
     # Persistent CSV order workflow (WF-17); empty disables the website trigger.
     n8n_order_processing_webhook_url: str = ""
     n8n_order_processing_token_file: str = ""
-    n8n_knowledge_webhook_url: str = "http://localhost/webhook/ChatBot"
-    n8n_operational_chat_webhook_url: str = ""
     n8n_agent_secret: str = ""
-    n8n_approved_knowledge_webhook_url: str = ""
-    n8n_customer_agent_webhook_url: str = ""
-    n8n_operator_agent_webhook_url: str = ""
     n8n_review_sync_webhook_url: str = ""
     n8n_operational_token_file: str = ""
     # Telegram reminder cadence and browser URL embedded in review alerts.
@@ -120,5 +111,4 @@ if settings.autorax_mode == "competition_demo":
         thresholds_file=str(root / "config/thresholds.yaml"),
         policy_params_file=str(root / "config/policy_params.yaml"),
         static_dir=str(root / "frontend/dist"),
-        n8n_knowledge_webhook_url="",
     )

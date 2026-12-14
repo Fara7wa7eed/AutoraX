@@ -32,7 +32,7 @@ _SYN = {"packag": "shipment", "parcel": "shipment", "disclaimer": "disclosur", "
         "stock": "inventory", "arriv": "deliver", "arrival": "deliver", "eta": "deliver",
         "down": "unavailabl", "outag": "unavailabl", "offlin": "unavailabl"}
 MIN_TERMS = 2          # ...or the top hit must match at least this many distinct query terms
-_TOKEN = re.compile(r"ld\s*-\s*\d+|[a-z0-9]+")
+_TOKEN = re.compile(r"ld\s*-\s*\d+|[^\W_]+")
 _RULE_REF = re.compile(r"\bld\s*-?\s*(\d{1,2})\b", re.I)
 
 
@@ -81,7 +81,7 @@ def _bm25(docs: list[Document], query: str) -> list[tuple[Document, float]]:
     if not q or not docs:
         return []
     toks = [tokenize(f"{d.title} {d.title} {d.text}") for d in docs]  # title counted twice (boost)
-    n, avgdl = len(docs), sum(map(len, toks)) / len(docs)
+    n, avgdl = len(docs), max(1, sum(map(len, toks)) / len(docs))
     df = Counter(t for ts in toks for t in set(ts))
     idf = {t: math.log(1 + (n - df[t] + 0.5) / (df[t] + 0.5)) for t in set(q)}
     total_idf = sum(idf.values())  # distinct terms, like `matched` (folded synonyms must not dilute coverage)

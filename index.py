@@ -18,7 +18,6 @@ os.environ.update(
     TWIN_DATA_DIR=str(root / "data/twin_pack"),
     REPLAY_CSV=str(root / "data/samples/dataco_fixture.csv"),
 )
-os.environ.setdefault("N8N_KNOWLEDGE_WEBHOOK_URL", "")
 os.environ.setdefault("CORS_ORIGINS", "https://project-574fr-git-codex-autorax-submission-autorax.vercel.app")
 os.environ.setdefault("PUBLIC_WEB_URL", "https://project-574fr-git-codex-autorax-submission-autorax.vercel.app")
 

@@ -155,22 +155,9 @@ def test_short_token_synonym_applies():
     assert retriever.tokenize("eta ETA") == ["deliver", "deliver"]
 
 
-def test_knowledge_chat_uses_only_n8n(client, monkeypatch):
-    from app.config import settings
-    from app.routers import rag
-
-    monkeypatch.setattr(settings, "n8n_knowledge_webhook_url", "")
-    assert client.post("/v1/knowledge/n8n-chat", json={"message": "Who approves?"}).status_code == 503
-
-    monkeypatch.setattr(settings, "n8n_knowledge_webhook_url", "http://n8n:5678/webhook/ChatBot")
-
-    def webhook(url, **kwargs):
-        assert url == settings.n8n_knowledge_webhook_url
-        assert kwargs["json"] == {"message": "Who approves?"}
-        return httpx.Response(200, json={"Response": "Supervisor approval. Source: Late-Delivery Policy, S6."},
-                              request=httpx.Request("POST", url))
-
-    import httpx
-    monkeypatch.setattr(rag.httpx, "post", webhook)
-    result = client.post("/v1/knowledge/n8n-chat", json={"message": "Who approves?"})
-    assert result.json() == {"answer": "Supervisor approval. Source: Late-Delivery Policy, S6."}
+def test_knowledge_chat_requires_operator_authorization(client):
+    path = "/v1/knowledge/n8n-chat"
+    body = {"message": "Who approves?"}
+    assert client.post(path, json=body).status_code == 401
+    result = client.post(path, headers={"X-Admin-Token": "test-admin"}, json=body)
+    assert result.json() == {"answer": "There is insufficient verified evidence to answer.", "citations": []}

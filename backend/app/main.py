@@ -159,7 +159,7 @@ def recover_pending(authorization: str = Header(default=""), x_admin_token: str 
         raise errors.ApiError(401, "recovery_auth", "Recovery authorization required.")
     from .notification_dispatch import dispatch_due
     dispatch_due()
-    if not settings.qdrant_url or not settings.qdrant_api_key or not settings.openai_api_key:
+    if not settings.openai_api_key:
         return {"status": "checked"}
     from .db import get_db
     from .rag.approved import drain_pending
@@ -192,13 +192,16 @@ def health():
 
 @app.get("/ready", tags=["ops"])
 def ready():
+    from .rag.approved import vector_storage
+
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
+        knowledge_retrieval = "pgvector" if vector_storage(conn) else "bm25"
     try:
         get_predictor()
     except Exception as exc:
         raise errors.ApiError(503, "model_unavailable", "Shipment scoring is unavailable.") from exc
-    result = {"status": "ready", "database": engine.dialect.name}
+    result = {"status": "ready", "database": engine.dialect.name, "knowledge_retrieval": knowledge_retrieval}
     commit = os.getenv("RENDER_GIT_COMMIT") or os.getenv("VERCEL_GIT_COMMIT_SHA", "")
     if re.fullmatch(r"[0-9a-f]{7,40}", commit):
         result["commit"] = commit

@@ -167,7 +167,6 @@ def intent_tools():
 
 @router.post("/v1/customer/ask")
 def ask(body:Question, row=Depends(customer_row), data=Depends(customer), db: Session = Depends(get_db)):
-    from .agent_tools import invoke
     if settings.python_rag_enabled:
         from .rag.approved import answer as python_answer
         # customer_row has already resolved the authorized customer/order pair or private tracking credential.
@@ -182,10 +181,6 @@ def ask(body:Question, row=Depends(customer_row), data=Depends(customer), db: Se
             if any("\u0600" <= c <= "\u06ff" for c in body.question):
                 return {"answer":f'آخر حالة مسجلة: {data["stage"]} في {data["location"]}. موعد التسليم المتوقع: {data["due"]}.',
                         "source":next(iter(data["messages"]),{}).get("at"),"mode":"database"}
-    answer = None if settings.python_rag_enabled else invoke(
-        settings.n8n_customer_agent_webhook_url, row["token"], "customer", body.question)
-    if answer:
-        return {"answer":answer, "source":data["messages"][0]["at"], "mode":"n8n_agent"}
     model, matrix, tools = intent_tools()
     scores = (matrix @ model.transform([body.question]).T).toarray().ravel()
     tool = tools[scores.argmax()] if scores.max() >= .23 else "unknown"
@@ -195,7 +190,7 @@ def ask(body:Question, row=Depends(customer_row), data=Depends(customer), db: Se
                "history":" ".join(item["message"] for item in data["messages"][:3]),
                "plan":"Recorded plan · "+data["strategy"],
                "unknown":"I can check your last location, delivery date, recent updates or recovery plan."}
-    return {"answer":answers[tool],"source":data["messages"][0]["at"]}
+    return {"answer":answers[tool],"source":next(iter(data["messages"]), {}).get("at")}
 
 
 @router.get("/v1/dispatch/changes",dependencies=admin)
