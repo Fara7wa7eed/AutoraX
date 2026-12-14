@@ -92,11 +92,17 @@ OPEN_STATES = ("retry_wait", "dead_letter", "reconcile")
 
 @router.get("/incidents",dependencies=[Depends(require_admin)])
 def incidents(db: Session=Depends(get_db)):
-    return db.execute(select(Recommendation.event_id,handoffs.c.intervention_id,handoffs.c.state,
+    return incident_records(db)
+
+
+def incident_records(db, event_id=None):
+    query = (select(Recommendation.event_id,handoffs.c.intervention_id,handoffs.c.state,
         failures.c.kind,failures.c.attempts,failures.c.updated_at,failures.c.next_retry)
         .select_from(failures.join(handoffs).join(Recommendation,Recommendation.recommendation_id==handoffs.c.recommendation_id))
-        .where(handoffs.c.state.in_(OPEN_STATES)).order_by(failures.c.updated_at.desc())
-        .limit(200)).mappings().all()
+        .where(handoffs.c.state.in_(OPEN_STATES)).order_by(failures.c.updated_at.desc()))
+    if event_id is not None:
+        query = query.where(Recommendation.event_id == event_id)
+    return db.execute(query.limit(8 if event_id is not None else 200)).mappings().all()
 
 
 @router.get("/exposure-groups", dependencies=[Depends(require_admin)])

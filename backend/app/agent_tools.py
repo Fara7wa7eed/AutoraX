@@ -14,7 +14,7 @@ from .config import settings
 from .automation_budget import reserve
 from .db import get_db
 from .errors import ApiError
-from .models import Event, notices, tracking, source_movements
+from .models import Event, Prediction, Recommendation, notices, tracking, source_movements
 from .routers.ops import require_admin
 from .tracking import Question, history, visible
 
@@ -87,7 +87,11 @@ def require_operational_order(db, event_id):
 @router.get("/v1/agent-tools/operator")
 def operator_evidence(x_agent_scope: str = Header(""), db: Session = Depends(get_db)):
     event_id = scope(x_agent_scope, "operator")
-    event = require_operational_order(db, event_id)
+    return order_evidence(db, require_operational_order(db, event_id))
+
+
+def order_evidence(db, event):
+    event_id = event.event_id
     row = db.execute(select(tracking).where(tracking.c.event_id == event_id)).mappings().first()
     scans = db.execute(select(notices.c.at, notices.c.stage, notices.c.location, notices.c.message)
                        .where(notices.c.event_id == event_id).order_by(notices.c.at.desc()).limit(20))
@@ -111,12 +115,34 @@ def investigate(event_id: str, body: Question, db: Session = Depends(get_db)):
         return {"answer": f"Demo order {event.source_record_id}. {checkpoint} Review its delivery commitment and compare recovery options in Digital Twin."}
     if event is None or event.data_class != "operational_input":
         raise ApiError(404, "order_unavailable", "Operational order unavailable.")
+    if settings.python_rag_enabled:
+        from .rag.approved import answer as python_answer
+        from .recovery_incidents import incident_records
+        from .twin_crosswalk import resolve_mapping
+
+        evidence = order_evidence(db,event)
+        evidence["dispatch_incidents"] = [dict(row) for row in incident_records(db, event_id)]
+        prediction = db.scalar(select(Prediction).where(Prediction.event_id==event_id)
+                               .order_by(Prediction.created_at.desc()).limit(1))
+        if prediction:
+            evidence["prediction"] = {"risk_score":prediction.risk_score,"model_version":prediction.model_version}
+        recommendation = db.scalar(select(Recommendation).where(Recommendation.event_id==event_id)
+                                   .order_by(Recommendation.created_at.desc()).limit(1))
+        if recommendation:
+            evidence["recommendation"] = {"status":recommendation.status,"risk_summary":recommendation.risk_summary}
+        question = body.question.casefold()
+        if any(term in question for term in ("simulation","digital twin","محاكاة")):
+            evidence["digital_twin"] = twin_evidence(db,event_id,None,resolve_mapping(db,event_id))
+        return python_answer(db,body.question,"operator",evidence)
     answer = invoke(settings.n8n_operator_agent_webhook_url, event_id, "operator", body.question)
     if answer is None:
         raise ApiError(503, "agent_unavailable", "The n8n investigation agent is unavailable. Review the recorded checkpoint.")
     return {"answer": answer}
 
-def approved_knowledge(query, audience):
+def approved_knowledge(query, audience, db=None):
+    if settings.python_rag_enabled:
+        from .rag.approved import retrieve
+        return {"source":"Python / Qdrant approved collection","hits":retrieve(db,query,audience)}
     url = settings.n8n_approved_knowledge_webhook_url
     if settings.autorax_mode != "standard" or not url or len(settings.n8n_agent_secret) < 32 or not reserve(2):
         return None
@@ -155,7 +181,7 @@ def approved_knowledge(query, audience):
 def customer_policy(q: str = Query(min_length=2,max_length=240), x_agent_scope: str = Header(""),
                     db: Session = Depends(get_db)):
     customer_evidence(x_agent_scope,db)
-    return approved_knowledge(q,"customer") or {"source":"unavailable","hits":[]}
+    return approved_knowledge(q,"customer",db) or {"source":"unavailable","hits":[]}
 
 
 @router.get("/v1/agent-tools/operator/policy")
@@ -164,9 +190,11 @@ def operator_policy(q: str = Query(min_length=2, max_length=240), x_agent_scope:
     from .rag.retriever import search
 
     require_operational_order(db, scope(x_agent_scope, "operator"))
-    approved = approved_knowledge(q,"operator")
+    approved = approved_knowledge(q,"operator",db)
     if approved is not None and approved["hits"]:
         return approved
+    if settings.python_rag_enabled:
+        return {"source":"Python / Qdrant approved collection","hits":[]}
     matches = search(db, q, k=4, doc_id="late_delivery_policy")
     return {"document_status":"draft for team approval", "source":"AutoraX late-delivery policy",
             "hits":[{"rule":hit.chunk.rule_id, "version":hit.chunk.doc_version, "excerpt":hit.chunk.text[:800]}
@@ -176,13 +204,17 @@ def operator_policy(q: str = Query(min_length=2, max_length=240), x_agent_scope:
 @router.get("/v1/agent-tools/operator/twin")
 def operator_twin(scenario_id: str | None = Query(None, max_length=64), x_agent_scope: str = Header(""),
                   db: Session = Depends(get_db)):
-    from .twin import data, engine
-
     from .twin_crosswalk import resolve_mapping
 
     event_id = scope(x_agent_scope, "operator")
     require_operational_order(db, event_id)
     mapping = resolve_mapping(db,event_id)
+    return twin_evidence(db,event_id,scenario_id,mapping)
+
+
+def twin_evidence(db,event_id,scenario_id,mapping):
+    from .twin import data, engine
+
     if not scenario_id and mapping:
         scenario_id = mapping["scenario_id"]
     if not scenario_id:

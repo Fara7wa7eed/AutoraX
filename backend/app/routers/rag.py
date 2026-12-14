@@ -1,6 +1,7 @@
 """Policy retrieval API: admin reindex and evidence search over knowledge/late_delivery_policy.md."""
 import re
 import hashlib
+from typing import Literal
 
 import httpx
 from pathlib import Path
@@ -14,6 +15,7 @@ from ..config import settings
 from ..db import get_db
 from ..rag import guard, indexer, retriever
 from ..rag import documents as document_ingest
+from ..rag import approved
 from ..models import Document, KnowledgeAsset, KnowledgeConflictReview, WorkflowExecution, utcnow
 from ..errors import ApiError
 from ..schemas import EvidenceStatus
@@ -29,7 +31,9 @@ class KnowledgeQuestion(BaseModel):
 
 
 @router.post("/knowledge/n8n-chat")
-def n8n_knowledge_chat(body: KnowledgeQuestion) -> dict[str, str]:
+def n8n_knowledge_chat(body: KnowledgeQuestion, db: Session = Depends(get_db)) -> dict:
+    if settings.python_rag_enabled:
+        return approved.answer(db, body.message, "operator")
     message = body.message.strip()
     if not message:
         raise ApiError(422, "empty_question", "Enter a question.")
@@ -51,7 +55,9 @@ def n8n_knowledge_chat(body: KnowledgeQuestion) -> dict[str, str]:
 
 
 @router.post("/knowledge/operations-chat", dependencies=[Depends(require_operational_admin)])
-def n8n_operations_chat(body: KnowledgeQuestion) -> dict[str, str]:
+def n8n_operations_chat(body: KnowledgeQuestion, db: Session = Depends(get_db)) -> dict:
+    if settings.python_rag_enabled:
+        return approved.answer(db, body.message, "operator")
     message = body.message.strip()
     if not message:
         raise ApiError(422, "empty_question", "Enter a question.")
@@ -104,6 +110,73 @@ class KnowledgeAnswerIn(BaseModel):
     k: int = Field(4, ge=1, le=10)
 
 
+Audience = Literal["customer", "operator"]
+
+
+class PythonRagProbe(BaseModel):
+    audience: Audience
+    question: str = Field(min_length=1, max_length=2000)
+    expected_document_id: str = Field(min_length=1, max_length=160)
+
+
+@router.post("/knowledge/verify-python", dependencies=[Depends(require_admin)])
+def verify_python(body: PythonRagProbe, db: Session = Depends(get_db)) -> dict:
+    result = approved.answer(db, body.question, body.audience)
+    cited = any(citation["document_id"] == body.expected_document_id for citation in result["citations"])
+    return {**result, "expected_document_cited": cited}
+
+
+class KnowledgeApprovalIn(BaseModel):
+    audience: Audience
+    version: str = Field(min_length=1,max_length=32)
+    approval_ref: str = Field(min_length=1,max_length=120,pattern=r"\S")
+    kind: Literal["policy","resolved_case"] = "policy"
+    verification_ref: str | None = Field(None,max_length=80)
+
+
+@router.get("/knowledge/vector-health", dependencies=[Depends(require_admin)])
+def vector_health() -> dict:
+    collections = [approved.inspect_collection(audience) for audience in ("customer","operator")]
+    approved.embed(["AutoraX provider readiness"])
+    return {"collections":collections,"embeddings":"verified"}
+
+
+@router.put("/knowledge/documents/{doc_id}/approval", dependencies=[Depends(require_admin)])
+def approve_document(doc_id: str, body: KnowledgeApprovalIn, db: Session = Depends(get_db)) -> dict:
+    if body.kind == "resolved_case" and (body.audience != "operator" or not body.verification_ref
+                                        or not approved.verified_outcome(db,body.verification_ref)):
+        raise ApiError(422,"verified_outcome_required","Resolved cases require a finalized approved review and a real completed outcome.")
+    rows = list(db.scalars(select(Document).where(Document.doc_id==doc_id,
+                Document.doc_version==body.version,Document.active.is_(True)).with_for_update()))
+    if not rows:
+        raise ApiError(404,"knowledge_version_missing","No active chunks for that document version.")
+    for row in rows:
+        previous = row.metadata_json or {}
+        if previous.get("vector_status") in ("pending","indexed","revoked") and previous.get("visibility") != body.audience:
+            raise ApiError(409,"knowledge_audience_locked","Revoke and drain the previous audience before reassigning.")
+        metadata = {**previous,"approval":"approved","visibility":body.audience,"kind":body.kind,
+                    "approval_ref":body.approval_ref,"verification_ref":body.verification_ref}
+        row.metadata_json = {**metadata,"vector_status":"indexed" if metadata == previous and
+                             previous.get("vector_status") == "indexed" else "pending"}
+    db.commit()
+    return {"doc_id":doc_id,"version":body.version,"chunks":len(rows)}
+
+
+@router.delete("/knowledge/documents/{doc_id}/approval", dependencies=[Depends(require_admin)])
+def revoke_document(doc_id: str, db: Session = Depends(get_db)) -> dict:
+    rows = list(db.scalars(select(Document).where(Document.doc_id==doc_id,
+        Document.metadata_json["approval"].as_string()=="approved").with_for_update()))
+    for row in rows:
+        row.metadata_json = {**row.metadata_json,"approval":"revoked","vector_status":"revoked"}
+    db.commit()
+    return {"revoked":len(rows)}
+
+
+@router.post("/knowledge/index/{audience}", dependencies=[Depends(require_admin)])
+def drain_knowledge(audience: Audience, db: Session = Depends(get_db)) -> dict:
+    return approved.drain(db,audience)
+
+
 class ConflictReviewIn(BaseModel):
     decision: str = Field(pattern="^(confirmed_conflict|not_conflict)$")
     reviewer: str = Field(min_length=1, max_length=120)
@@ -153,6 +226,8 @@ def search(body: SearchIn, db: Session = Depends(get_db)):
 @router.post("/knowledge/answer")
 def answer_knowledge(body: KnowledgeAnswerIn, db: Session = Depends(get_db)) -> dict:
     """Evidence-only supply-chain lookup; returns cited excerpts and abstains when retrieval finds no evidence."""
+    if settings.python_rag_enabled:
+        return approved.answer(db,body.query,"operator")
     query, flags = guard.sanitize(body.query)
     if policy_path().is_file():
         indexer.ensure_indexed(db, policy_path())
@@ -278,9 +353,12 @@ def archive_knowledge_document(doc_id: str, db: Session = Depends(get_db)) -> di
     asset = db.get(KnowledgeAsset, doc_id)
     if asset is None:
         raise ApiError(404, "document_not_found", "Knowledge document not found")
-    # Keep source bytes, provenance and chunks for audit; explicit archive removes it from retrieval.
-    for row in db.scalars(select(Document).where(Document.doc_id == doc_id)):
+    # Preserve provenance and hide the archived chunks as soon as the transaction commits.
+    for row in db.scalars(select(Document).where(Document.doc_id == doc_id).with_for_update()):
         row.active = False
+        metadata = row.metadata_json or {}
+        if metadata.get("approval") == "approved":
+            row.metadata_json = {**metadata, "approval": "revoked", "vector_status": "revoked"}
     asset.processing_status = "archived"
     asset.last_modified = utcnow()
     db.commit()

@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     # Retrieval: "bm25" is local and deterministic; "openai" embeds with embedding_model (needs key).
     retrieval_backend: Literal["bm25", "openai"] = "bm25"
     embedding_model: str = "text-embedding-3-large"
+    python_rag_enabled: bool = False
+    qdrant_url: str = ""
+    qdrant_api_key: str = ""
+    qdrant_customer_collection: str = "autorax_approved_customer"
+    qdrant_operator_collection: str = "autorax_approved_operator"
     recovery_approval_hours: int = Field(4, ge=1, le=720)
     recovery_reminder_minutes: int = Field(60, ge=1, le=1440)
     recovery_max_interventions: int = Field(2, ge=1, le=10)

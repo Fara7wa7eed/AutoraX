@@ -166,9 +166,24 @@ def intent_tools():
 
 
 @router.post("/v1/customer/ask")
-def ask(body:Question, row=Depends(customer_row), data=Depends(customer)):
+def ask(body:Question, row=Depends(customer_row), data=Depends(customer), db: Session = Depends(get_db)):
     from .agent_tools import invoke
-    answer = invoke(settings.n8n_customer_agent_webhook_url, row["token"], "customer", body.question)
+    if settings.python_rag_enabled:
+        from .rag.approved import answer as python_answer
+        # customer_row has already resolved the authorized customer/order pair or private tracking credential.
+        records = {key:data[key] for key in ("reference","stage","location","due","promised_at","late")}
+        records["checkpoints"] = [{key:item[key] for key in ("at","stage","location")}
+                                  for item in data["messages"][:5]]
+        try:
+            result = python_answer(db,body.question,"customer",records)
+            return {**result,"source":next(iter(data["messages"]),{}).get("at"),"mode":"python_rag"}
+        except ApiError:
+            # The local tracking answer remains available during provider failures.
+            if any("\u0600" <= c <= "\u06ff" for c in body.question):
+                return {"answer":f'آخر حالة مسجلة: {data["stage"]} في {data["location"]}. موعد التسليم المتوقع: {data["due"]}.',
+                        "source":next(iter(data["messages"]),{}).get("at"),"mode":"database"}
+    answer = None if settings.python_rag_enabled else invoke(
+        settings.n8n_customer_agent_webhook_url, row["token"], "customer", body.question)
     if answer:
         return {"answer":answer, "source":data["messages"][0]["at"], "mode":"n8n_agent"}
     model, matrix, tools = intent_tools()

@@ -159,7 +159,15 @@ def recover_pending(authorization: str = Header(default=""), x_admin_token: str 
         raise errors.ApiError(401, "recovery_auth", "Recovery authorization required.")
     from .notification_dispatch import dispatch_due
     dispatch_due()
-    return {"status": "checked"}
+    if not settings.qdrant_url or not settings.qdrant_api_key or not settings.openai_api_key:
+        return {"status": "checked"}
+    from .db import get_db
+    from .rag.approved import drain_pending
+    session = get_db()
+    try:
+        return {"status": "checked", "knowledge": drain_pending(next(session))}
+    finally:
+        session.close()
 
 
 @app.get("/v1/workspace")

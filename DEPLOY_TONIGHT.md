@@ -109,3 +109,31 @@ Use the workspace values in place of the example counts. Set `scheduled_remainin
 5. Check the final counter, pending queue, failed workflows and trial expiry. Redeploy the backend and verify persistence. Share the confirmed URLs and the steps actually demonstrated.
 
 Before expiry, export the n8n workflows and back up PostgreSQL and the n8n persistent volume. For self-hosting, use `deploy/compose.yaml` on a persistent server, keep the n8n encryption key stable, recreate provider credentials and Google OAuth callbacks, and update the production webhook URLs. Reconcile queued and uncertain jobs before re-enabling dispatch. Confirm application health, database access, queued work, failures, trial usage and reserve each day.
+
+## Python AI and approved knowledge cutover
+
+Configure the existing backend project's production settings with `QDRANT_URL` (HTTPS origin),
+`QDRANT_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`,
+`EMBEDDING_MODEL=text-embedding-3-large` and initially `PYTHON_RAG_ENABLED=false`.
+The two default collection names are `autorax_approved_customer` and `autorax_approved_operator`.
+Keep the existing Supabase and recovery credentials. Keep credentials in Vercel, outside Git and front-end builds.
+
+1. After deployment, check `/ready` and use an admin token on `GET /v1/knowledge/vector-health`.
+   It checks availability and vector configuration in both collections and probes actual embedding dimensions.
+   Confirm provider access and credits before further calls.
+2. Upload clearly labeled synthetic policies through the existing document manager. Approve each active version
+   through `PUT /v1/knowledge/documents/{doc_id}/approval` with its audience, version and approval reference.
+   Drain up to four chunks per call with `POST /v1/knowledge/index/{audience}`. The existing authenticated
+   recovery job can resume pending work. Existing legacy points stay intact and cannot authorize Python retrieval.
+3. Use admin-only `POST /v1/knowledge/verify-python` with `audience`, `question` and
+   `expected_document_id` to exercise retrieval and generation while the existing AI remains live.
+   Check positive citations for both audiences and negative isolation, wrong-owner and revoked-document cases.
+4. With the existing fallback available, change `PYTHON_RAG_ENABLED` only after controlled provider
+   verification. Check customer sessions, operator investigation with incident and Twin evidence, Arabic and
+   English responses, and the frontend preview. Roll back by disabling the flag and redeploying.
+   Verify the n8n execution ledger before and after the checks. Keep AX-16 through AX-18 available for rollback
+   until direct Python routing is verified. Frontend promotion requires separate approval.
+
+PostgreSQL stores extracted hosted knowledge, approvals, per-chunk jobs and revocations. Qdrant stores
+vectors with stable identifiers. Every matched point is reauthorized against the current PostgreSQL record.
+The browser and n8n workflows use the same existing backend origin. Python AI and n8n trial usage are measured separately.
