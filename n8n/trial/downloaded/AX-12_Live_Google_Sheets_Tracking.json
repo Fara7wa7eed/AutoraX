@@ -1,0 +1,208 @@
+{
+  "name": "AX-12 Google Sheets Checkpoint Intake - Live",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "triggerOAuth2",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SELECT_TRACKING_SHEET"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_TRACKING_TAB"
+        },
+        "event": "anyUpdate",
+        "includeInOutput": "new",
+        "options": {}
+      },
+      "name": "Google Sheets - Row Added or Updated",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -112
+      ],
+      "id": "fd9e8048-f271-4ead-888c-58235b23334a",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "name": "AutoraX Sheets Trigger"
+        }
+      },
+      "notes": "Bind Google Sheets Trigger OAuth2 separately if needed. First poll establishes a baseline. Use a new unique event_id for each new shipment checkpoint."
+    },
+    {
+      "parameters": {},
+      "name": "Read checkpoint sheet now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "71a9af9c-1834-46cb-817f-67e95150f9a8"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SELECT_TRACKING_SHEET"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_TRACKING_TAB"
+        },
+        "options": {}
+      },
+      "name": "Read configured checkpoint sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        256,
+        80
+      ],
+      "id": "a26c19ae-cdcf-48f6-86d2-b3c3e03a65ef",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "AutoraX Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst required = ['source','external_id','event_id','occurred_at','stage','location'];\nconst optional = ['estimated_delivery','inventory_units','capacity_units','incident_reference'];\nif (rows.length > 500) throw new Error('Process at most 500 checkpoints per run.');\nconst output = [];\nfor (const [index,item] of rows.entries()) {\n  const r = item.json;\n  if (![...required,...optional].some(k => r[k] != null && String(r[k]).trim() !== '')) continue;\n  const missing = required.filter(k => r[k] == null || String(r[k]).trim() === '');\n  if (missing.length) throw new Error(`Checkpoint ${r.event_id || index+1}: missing ${missing.join(', ')}. Complete the row and reconcile manually if needed.`);\n  const payload = {};\n  for (const field of [...required,...optional]) {\n    const value = r[field];\n    if (value == null || String(value).trim() === '') continue;\n    if (['inventory_units','capacity_units'].includes(field)) {\n      const num = Number(value);\n      if (!Number.isFinite(num)) throw new Error(`Checkpoint ${r.event_id}: invalid ${field}`);\n      payload[field] = num;\n    } else if (['occurred_at','estimated_delivery'].includes(field)) {\n      // Require ISO text in the sheet; a numeric serial lacks timezone context.\n      if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T.*(?:Z|[+-]\\d{2}:\\d{2})$/.test(value.trim()) || !Number.isFinite(Date.parse(value))) throw new Error(`Checkpoint ${r.event_id}: ${field} must be ISO date-time text with timezone, e.g. 2026-12-14T12:00:00+02:00`);\n      payload[field] = value.trim();\n    } else payload[field] = String(value).trim();\n  }\n  output.push({json:{row:r.row_number ?? null,payload}});\n}\nreturn output;"
+      },
+      "name": "Normalize checkpoint fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        80
+      ],
+      "id": "0d6a8d89-579d-4fe6-8a92-da42895828fa"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://project-ksmvb.vercel.app/v1/dispatch/source-movements",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "name": "Submit each checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        80
+      ],
+      "id": "a5fa0166-a721-4452-8bf0-b94efdf28544",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "AutoraX Backend Admin Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const originals = $('Normalize checkpoint fields').all();\nreturn $input.all().map((item,index)=>({json:{\n  row: originals[index].json.row,\n  external_id: originals[index].json.payload.external_id,\n  event_id: originals[index].json.payload.event_id,\n  http_status:item.json.statusCode,\n  http_success: Number(item.json.statusCode) >= 200 && Number(item.json.statusCode) < 300,\n  result:item.json.body\n}}));"
+      },
+      "name": "Return per-row outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        80
+      ],
+      "id": "a829a92c-a38a-484f-887f-32c73f2fc01d"
+    }
+  ],
+  "connections": {
+    "Read configured checkpoint sheet": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize checkpoint fields": {
+      "main": [
+        [
+          {
+            "node": "Submit each checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit each checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Return per-row outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read checkpoint sheet now": {
+      "main": [
+        [
+          {
+            "node": "Read configured checkpoint sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Row Added or Updated": {
+      "main": [
+        [
+          {
+            "node": "Normalize checkpoint fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Africa/Cairo"
+  }
+}
