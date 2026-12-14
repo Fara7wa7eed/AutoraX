@@ -76,7 +76,7 @@ def _rule_refs(query: str) -> list[str]:
     return list(dict.fromkeys(f"LD-{int(n)}" for n in _RULE_REF.findall(query)))
 
 
-def _bm25(docs: list[Document], query: str) -> list[tuple[Document, float]]:
+def _bm25(docs: list[Document], query: str, *, min_score: float = MIN_SCORE) -> list[tuple[Document, float]]:
     q = tokenize(query)
     if not q or not docs:
         return []
@@ -93,7 +93,7 @@ def _bm25(docs: list[Document], query: str) -> list[tuple[Document, float]]:
         scored.append((d, s, sum(idf[t] for t in matched) / total_idf, len(matched)))
     scored.sort(key=lambda x: -x[1])
     top, top_cov, top_terms = scored[0][1:]
-    if top < MIN_SCORE or (top_cov < MIN_COVERAGE and top_terms < MIN_TERMS):
+    if top < min_score or (top_cov < MIN_COVERAGE and top_terms < MIN_TERMS):
         return []
     return [(d, s) for d, s, *_ in scored if s >= REL_CUTOFF * top]
 

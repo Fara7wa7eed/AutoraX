@@ -181,7 +181,9 @@ def retrieve(db, question, audience, *, semantic=True):
     candidates = [row for row in candidates if row and eligible(db, row, audience)]
     if not candidates:
         rows = db.scalars(audience_rows(audience).order_by(Document.chunk_id).limit(300))
-        candidates = [row for row, _ in _bm25([row for row in rows if eligible(db, row, audience)], question)]
+        permitted = [row for row in rows if eligible(db, row, audience)]
+        # Small approved corpora have low term IDF, even for an exact match.
+        candidates = [row for row, _ in _bm25(permitted, question, min_score=0.2)]
     results = []
     for row in candidates:
         quote_text, flags = sanitize(row.text[:900])
