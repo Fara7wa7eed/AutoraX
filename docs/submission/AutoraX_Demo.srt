@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:10,784
+A delayed shipment is easier to manage before the promised delivery date is missed.
+AutoraX brings order records, risk scores, shipment updates, and recovery decisions into
+
+2
+00:00:10,784 --> 00:00:19,310
+a logistics control tower. This walkthrough follows the operator and customer journeys
+using the project's synthetic demonstration data.
+
+3
+00:00:20,300 --> 00:00:32,182
+An operator starts by importing orders or opening the risk queue. The deployed late
+delivery model scored fifty synthetic orders. It classified twenty five as high risk,
+
+4
+00:00:32,182 --> 00:00:42,236
+fifteen as medium risk, and ten as low risk. These are model estimates. The operator can
+open the record to check the actual shipment evidence.
+
+5
+00:00:43,200 --> 00:00:54,359
+Here is a real record from the hosted synthetic dataset. Order thirty five had a risk
+score of zero point eight three two seven three. The operator checks what is recorded,
+
+6
+00:00:54,359 --> 00:01:03,701
+such as the location and checkpoint, before deciding whether the order needs attention.
+An estimate can change as new shipment evidence arrives.
+
+7
+00:01:04,700 --> 00:01:16,301
+The Digital Twin lets operators compare a no action baseline with available recovery
+options. In a hosted benchmark run, AutoraX ranked seven simulated strategies. Splitting
+
+8
+00:01:16,301 --> 00:01:27,566
+supply between suppliers ranked first for that benchmark. These results describe the
+modeled scenario. A planner still has to check whether its assumptions apply to the
+
+9
+00:01:27,566 --> 00:01:28,170
+shipment.
+
+10
+00:01:29,200 --> 00:01:40,923
+An operator can look up the policy before requesting an intervention. For example, the
+approved synthetic policy says a dispatch supervisor and an authorized reviewer approve
+
+11
+00:01:40,923 --> 00:01:51,769
+expedited shipping. AutoraX shows the supporting source. In a hosted test, an
+unauthorized approval was rejected, and an authorized reviewer approved a synthetic
+
+12
+00:01:51,769 --> 00:01:52,780
+recommendation.
+
+13
+00:01:53,800 --> 00:02:05,095
+The customer sees the current stage, latest recorded location, estimated delivery, and
+shipment history. In the hosted acceptance test, two synthetic customer accounts could
+
+14
+00:02:05,095 --> 00:02:15,215
+each see their own order. Attempts to read the other account's order were denied. The
+policy assistant also limits references to approved customer sources.
+
+15
+00:02:16,200 --> 00:02:27,607
+The frontend calls a FastAPI backend that stores shipment and decision records in
+PostgreSQL. Risk scoring and approved policy retrieval run in Python. The verified demo
+
+16
+00:02:27,607 --> 00:02:39,150
+used lexical retrieval to return approved citations. Operational integration workflows
+are packaged separately, and provider delivery requires its own acceptance evidence.
+
+17
+00:02:40,100 --> 00:02:51,825
+Reviewers can open the public Operator Control Tower and Customer Portal without signing
+in. Try a shipment, inspect its evidence, and compare the simulation and policy views.
+
+18
+00:02:51,825 --> 00:02:59,731
+The technical report, source code, synthetic datasets, and workflow exports are linked
+from the AutoraX GitHub README.
