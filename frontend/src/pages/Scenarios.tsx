@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { CompetitionDemo } from "../demo";
 import { Link } from "react-router-dom";
-import { api, ApiError, type RunResult, type Scenario, type StrategyMeta, type StrategySelection } from "../api/client";
+import { api, ApiError, type EventDetail, type RunResult, type Scenario, type StrategyMeta, type StrategySelection } from "../api/client";
 import { DataMode, PageHeader, View } from "../components";
 import { useApi } from "../hooks";
+import { policyTakeaway } from "./policyReading";
 import { NetworkMap, type NetLink, type NetNode } from "../visuals";
 
 const money = (v: number) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${Math.round(v).toLocaleString()}`);
@@ -10,11 +12,11 @@ const delta = (v: number, unit = "") => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Ma
 const signedMoney = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v))}`;
 const STRATEGY_GUIDANCE: Record<string, { name: string; explanation: string; fit: string; tradeoff: string }> = {
   "STRAT-00": { name: "No additional action", explanation: "Continue without an additional recovery action.", fit: "Use as the comparison point.", tradeoff: "Avoids extra recovery cost, but leaves the disruption unaddressed." },
-  "STRAT-01": { name: "Alternate supplier", explanation: "Shift affected replenishment to a qualified alternate supplier.", fit: "May suit supplier disruptions; alternate capacity is assumed.", tradeoff: "Can restore supply sooner, but may cost more and alternate capacity is not verified." },
-  "STRAT-02": { name: "Expedite open orders", explanation: "Expedite configured open purchase orders.", fit: "May suit cases where faster replenishment is modeled as feasible.", tradeoff: "May improve availability sooner, with an estimated cost increase." },
-  "STRAT-03": { name: "Increase buffer stock", explanation: "Increase buffer stock for affected products.", fit: "May suit cases where the configured stock buffer is modeled as feasible.", tradeoff: "Can reduce shortfalls, but depends on stock being available and may add cost." },
-  "STRAT-04": { name: "Split sourcing", explanation: "Split sourcing between primary and alternate suppliers.", fit: "May spread supplier exposure; alternate capacity is assumed.", tradeoff: "Reduces reliance on one source, but adds coordination and assumed capacity." },
-  "STRAT-05": { name: "Faster warehouse replenishment", explanation: "Use a faster configured replenishment lead time through the warehouse.", fit: "May suit warehouse delays when the data pack includes a faster option.", tradeoff: "Can shorten replenishment time, but the faster path is a planning assumption." },
+  "STRAT-01": { name: "Alternate supplier", explanation: "Ask an approved backup supplier to cover the affected stock.", fit: "May suit supplier disruptions; alternate capacity is assumed.", tradeoff: "Can restore supply sooner, but may cost more and alternate capacity is not verified." },
+  "STRAT-02": { name: "Expedite open orders", explanation: "Request faster delivery for orders already placed.", fit: "May suit cases where faster replenishment is modeled as feasible.", tradeoff: "May improve availability sooner, with an estimated cost increase." },
+  "STRAT-03": { name: "Increase buffer stock", explanation: "Keep more of the affected products on hand.", fit: "May suit cases where the configured stock buffer is modeled as feasible.", tradeoff: "Can reduce shortfalls, but depends on stock being available and may add cost." },
+  "STRAT-04": { name: "Split sourcing", explanation: "Share the order between the main supplier and a backup.", fit: "May spread supplier exposure; alternate capacity is assumed.", tradeoff: "Reduces reliance on one source, but adds coordination and assumed capacity." },
+  "STRAT-05": { name: "Faster warehouse replenishment", explanation: "Route stock through another warehouse if it can arrive sooner.", fit: "Check that the alternate warehouse can handle the order.", tradeoff: "Stock could arrive sooner if the alternate route is available." },
   "STRAT-06": { name: "Alternate supplier + buffer", explanation: "Combine alternate sourcing with additional buffer stock.", fit: "May suit supplier disruption when both options are modeled as feasible.", tradeoff: "Combines two recovery levers, which may improve supply but usually costs more." },
 };
 interface TwinRecommendation { recommendation_id: string; status: string; recommendation: { summary: string;
@@ -43,7 +45,58 @@ function Severity({ n }: { n: number }) {
     {[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</span>;
 }
 
+function OrderEvidence() {
+  const [search, setSearch] = useState("");
+  const [orderId, setOrderId] = useState("");
+  const orders = useApi<{ items: EventDetail["event"][] }>("/v1/events?limit=150");
+  const [detail, setDetail] = useState<EventDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const choices = (orders.data?.items ?? []).filter(order => order.data_class !== "real_historical_benchmark")
+    .filter(order => order.event_id === orderId || order.source_record_id.toLowerCase().includes(search.trim().toLowerCase()));
+
+  async function selectOrder(id: string) {
+    setOrderId(id);
+    setDetail(null);
+    setError("");
+    if (!id) return;
+    setLoading(true);
+    try { setDetail(await api<EventDetail>(`/v1/events/${encodeURIComponent(id)}`)); }
+    catch (problem) { setError((problem as ApiError).message); }
+    finally { setLoading(false); }
+  }
+
+  const prediction = detail?.predictions[0];
+  const recommendation = detail?.recommendations[0];
+  const evidence = recommendation?.payload as { risk_summary?: string; summary?: string } | undefined;
+  return <section className="card stack">
+    <h2>Order evidence</h2>
+    <label className="field">Search recent order references
+      <input value={search} onChange={event => setSearch(event.target.value)} />
+    </label>
+    <label className="field">Select an order
+      <select value={orderId} disabled={loading} onChange={event => void selectOrder(event.target.value)}>
+        <option value="">Choose an order</option>
+        {choices.map(order => <option key={order.event_id} value={order.event_id}>{order.source_record_id}</option>)}
+      </select>
+    </label>
+    {orders.error && <p role="alert">Could not load stored orders.</p>}
+    {orders.data && !choices.length && <p>No recent orders match this search.</p>}
+    {loading && <p role="status">Loading stored order evidence…</p>}
+    {error && <p role="alert">{error}</p>}
+    {detail && <>
+      <p><strong>{detail.event.source_record_id}</strong> · {detail.event.data_class.replace(/_/g, " ")}</p>
+      <p>{prediction ? `Model risk score ${prediction.risk_score.toFixed(3)} · ${prediction.model_version}` : "Risk score unavailable"}</p>
+      <p>{evidence?.summary || evidence?.risk_summary ||
+        (recommendation ? `Review status ${recommendation.status.replace(/_/g, " ")}` : "No recovery recommendation recorded")}</p>
+      <Link to={`/events/${encodeURIComponent(detail.event.event_id)}`}>Open order evidence and review</Link>
+      <p className="muted">The network scenarios below use separate simulation inputs. Confirm applicability to the selected order before proposing a strategy.</p>
+    </>}
+  </section>;
+}
+
 export default function Scenarios() {
+  const demo = useContext(CompetitionDemo);
   const q = useApi<{ scenarios: Scenario[]; strategies: StrategyMeta[]; selections: StrategySelection[]; disclosure: string }>("/v1/scenarios");
   const net = useApi<{ nodes: NetNode[]; links: NetLink[] }>("/v1/twin/network");
   const [selected, setSelected] = useState("");
@@ -124,6 +177,7 @@ export default function Scenarios() {
     <>
       <PageHeader eyebrow="Planning" title="Strategies" badge={<DataMode mode="simulation" />}
         sub="Compare recovery options for a supply disruption using the same simulated scenario. Save a preferred option for planning; this does not approve or apply it." />
+      {!demo && <OrderEvidence />}
       <View q={q}>
         {(d) => {
           const name = (s: string) => {
@@ -247,12 +301,12 @@ export default function Scenarios() {
                                 {r.strategy_id === result.best_strategy && <span className="pill sim">Recommended option</span>}
                                 <span>{guide?.explanation ?? "See the strategy name and simulated outcomes."}</span>
                                 <small>{guide?.fit ?? "Compare the simulated outcomes and planning assumptions."}</small>
-                                <small><b>Benefit and trade-off:</b> {guide?.tradeoff ?? "Compare the estimated benefit and cost; availability is not verified."}</small>
+                                <small><b>What to weigh:</b> {guide?.tradeoff ?? "Compare the estimated benefit and cost; availability is not verified."}</small>
                                 <details onToggle={(e) => { if (e.currentTarget.open) void loadPolicyEvidence(r.strategy_id, policyQuery); }}>
                                   <summary>Why this strategy?</summary>
                                   <div className="stack small" style={{ paddingTop: 8 }}>
                                     <span><b>Why it ranks here:</b> {r.strategy_id === result.best_strategy
-                                      ? "Highest modeled delivery coverage, with lower estimated cost as the tie-breaker."
+                                      ? "Met the most demand in the simulation. If options tied, the lower-cost option ranked first."
                                       : `Alternative option, ranked ${rank} of ${result.ranking.length} in this comparison.`}</span>
                                     <span><b>Scenario factors:</b> {sel?.scenario_family.replace(/_/g, " ")}; severity {sel?.severity_1_to_5 || "unavailable"} of 5;
                                       {result.params.affected_products.length ? `${result.params.affected_products.length} affected product groups.` : "Affected product information unavailable."}</span>
@@ -262,14 +316,20 @@ export default function Scenarios() {
                                       {Math.round(r.unmet_units_mean).toLocaleString()} modeled units unmet.
                                       {daysChange === undefined ? " Recovery-time change unavailable." : ` Recovery-time change ${daysChange.toFixed(1)} days.`}</span>
                                     <span><b>Estimate range:</b> uncertainty interval is unavailable. These are average estimates across {result.n_replications} simulated runs; actual results may differ.</span>
-                                    {evidence?.loading && <span>Searching the indexed delivery-policy library…</span>}
+                                    {evidence?.loading && <span>Looking up related policies…</span>}
                                     {evidence?.error && <span role="alert">Policy search unavailable: {evidence.error}</span>}
-                                    {evidence?.data && <>
-                                      <span>Retrieved policy evidence: {evidence.data.evidence_status.replace(/_/g, " ")}</span>
-                                      {evidence.data.hits.length ? evidence.data.hits.map((hit) => <span className="rule" key={hit.chunk_id}>
-                                        <b>{hit.title}</b> · {hit.section}<br />{hit.text}</span>)
-                                        : <span>No matching delivery-policy reference was found for this option.</span>}
-                                    </>}
+                                    {evidence?.data && (evidence.data.hits.length ? <details className="policy-references">
+                                      <summary>Related policies ({evidence.data.hits.length})</summary>
+                                      <ul>{evidence.data.hits.map(hit => {
+                                        const takeaway = policyTakeaway(hit.text);
+                                        return <li key={hit.chunk_id}>
+                                          <b>{hit.title.replace(/\.md$/i, "")}</b>
+                                          {takeaway ? <p>{takeaway.text}</p> : <details>
+                                            <summary>Read excerpt</summary><p>{hit.text}</p>
+                                          </details>}
+                                        </li>;
+                                      })}</ul>
+                                    </details> : <span>No matching policy was found for this option.</span>)}
                                   </div>
                                 </details>
                               </td>

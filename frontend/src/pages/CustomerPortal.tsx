@@ -38,6 +38,7 @@ export default function Customer() {
   const [arabic,setArabic]=useState(false);
   const [session,setSession]=useState("");
   const [named,setNamed]=useState(false);
+  const [showPassword,setShowPassword]=useState(false);
   const [input,setInput]=useState("");
   const [active,setActive]=useState("");
   const [checkpoint,setCheckpoint]=useState("");
@@ -206,10 +207,15 @@ export default function Customer() {
       {!demo && !session && <button type="button" className="btn" onClick={()=>setNamed(!named)}>
         {named?tr("Use a private tracking code","استخدم كود التتبع"):tr("Sign in to my orders","سجّل الدخول لطلباتك")}
       </button>}
-      {!demo && !session && named && <form className="card stack" onSubmit={e=>{e.preventDefault();void signIn(e.currentTarget)}}>
+      {!demo && !session && named && <form className="card customer-shipment auth-form customer-sign-in" aria-busy={busy} onSubmit={e=>{e.preventDefault();void signIn(e.currentTarget)}}>
+        <h2>{tr("Customer sign-in","دخول العملاء")}</h2>
         <label className="field">{tr("Username","اسم المستخدم")}<input name="login" autoComplete="username" required/></label>
-        <label className="field">{tr("Password","كلمة السر")}<input name="password" type="password" autoComplete="current-password" required/></label>
-        <button className="btn" disabled={busy}>{tr("Sign in","دخول")}</button>
+        <label className="field">{tr("Password","كلمة السر")}<input name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required/></label>
+        <button className="auth-reveal" type="button" aria-pressed={showPassword} onClick={()=>setShowPassword(!showPassword)}>
+          {showPassword ? tr("Hide password","إخفاء كلمة السر") : tr("Show password","إظهار كلمة السر")}
+        </button>
+        <button className="btn" disabled={busy}>{busy ? tr("Signing in…","جاري تسجيل الدخول…") : tr("Sign in","دخول")}</button>
+        <a className="auth-portal" href="/">{tr("Operator portal","بوابة المشغلين")}</a>
       </form>}
       {session&&!orders.length&&<p>{tr("No orders have been linked to this account.","مفيش طلبات مرتبطة بالحساب ده.")}</p>}
       {(!demo||!!startKey.current)&&((!named && (!orders.length||view==="track"&&seenForm))?<form className="card stack customer-access" onSubmit={e=>{e.preventDefault();void add()}}>
