@@ -6,6 +6,7 @@ import secrets
 import time
 
 from fastapi.routing import APIRoute
+from starlette.concurrency import run_in_threadpool
 from starlette.routing import Match
 from starlette.responses import JSONResponse
 
@@ -98,6 +99,10 @@ async def workspace_access(request, call_next):
     if settings.autorax_mode == "competition_demo":
         return await demo_access(request, call_next)
     path = request.url.path
+    if request.method == "GET" and path == "/internal/recover-pending":
+        return await call_next(request)
+    if request.method == "POST" and path == "/v1/workspace/operator-session":
+        return await call_next(request)
     if request.method == "POST" and path == "/v1/dispatch/source-movements":
         return await call_next(request)  # scoped authentication is enforced by the endpoint
     if path in {"/track", "/v1/workspace", "/v1/customer/order", "/v1/customer/session", "/v1/customer/orders", "/v1/customer/ask", "/v1/customer/support", "/v1/agent-tools/customer", "/v1/agent-tools/customer/policy", "/v1/agent-tools/operator", "/v1/agent-tools/operator/policy", "/v1/agent-tools/operator/twin"} or path.startswith("/assets/"):
@@ -107,12 +112,15 @@ async def workspace_access(request, call_next):
             response.headers["Referrer-Policy"] = "no-referrer"
         return response
     password = settings.workspace_password
-    if not password or request.url.path in {"/health", "/ready"}:
+    if (not password and not settings.require_production_config) or request.url.path in {"/health", "/ready"}:
         return await call_next(request)
 
     authorization = request.headers.get("Authorization", "")
     allowed = False
-    if authorization.lower().startswith("basic "):
+    if authorization.lower().startswith("bearer "):
+        from .operators import authenticated
+        allowed = await run_in_threadpool(authenticated, authorization[7:])
+    if not settings.require_production_config and authorization.lower().startswith("basic "):
         try:
             credentials = base64.b64decode(authorization[6:], validate=True).decode("utf-8")
         except (binascii.Error, UnicodeError):

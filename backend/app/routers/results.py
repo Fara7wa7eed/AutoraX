@@ -22,6 +22,8 @@ archive_name = re.compile(r"autorax-\d{8}T\d{6}Z-[a-f0-9]{32}\.zip")
 
 @router.post("/archives", status_code=201)
 def save_archive():
+    if settings.autorax_isolated_schema:
+        raise ApiError(503, "persistent_archive_required", "Use a PostgreSQL backup for the hosted backend.")
     started = datetime.now(timezone.utc)
     name = f"autorax-{started:%Y%m%dT%H%M%SZ}-{uuid4().hex}.zip"
     directory = Path(settings.results_archive_dir)
@@ -57,6 +59,8 @@ def save_archive():
 
 @router.get("/archives/{name}", response_class=FileResponse)
 def download_archive(name: str):
+    if settings.autorax_isolated_schema:
+        raise ApiError(503, "persistent_archive_required", "Use a PostgreSQL backup for the hosted backend.")
     directory = Path(settings.results_archive_dir)
     archive = directory / name
     if not archive_name.fullmatch(name) or not archive.is_file():

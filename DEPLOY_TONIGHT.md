@@ -1,6 +1,13 @@
 # Deploy AutoraX
 
-Use the existing GitHub repository, Render service, Vercel project and Supabase database if they are already assigned to AutoraX. Complete the security and readiness checks before sharing a public URL.
+- Existing public fallback and submission URL until approval: https://project-574fr.vercel.app/
+- Frontend preview: https://project-574fr-git-codex-autorax-submission-autorax.vercel.app/
+- Production API on Vercel Hobby: https://project-ksmvb.vercel.app
+- Readiness: https://project-ksmvb.vercel.app/ready
+- Backend source branch: codex/autorax-vercel-backend. Frontend preview branch: codex/autorax-submission.
+- Supabase project: ioafgkwacsoyrrycbsmi. Standard backend data is transaction-scoped to the autorax_backend schema.
+
+The first Vercel backend commit verified against PostgreSQL was 9bed1f2. The daily recovery job, hosted persistence tests, and workflow activation have separate acceptance checks below.
 
 ## 1. Prepare locally
 
@@ -34,21 +41,20 @@ Push-Location backend
 
 Open `http://127.0.0.1:8000/ready`. A local run returns `{"status":"ready","database":"sqlite"}`. Open `/import` for the order template and `/welcome` for the public landing page.
 
-## 2. Back up Supabase and rotate credentials
+## 2. Vercel backend and Supabase
 
-1. In the Supabase dashboard, open the existing AutoraX project and verify the intended environment and database name. The project ID and account ownership still require confirmation. Save a backup before migration.
-2. Choose **Connect → Session pooler** for Render’s persistent IPv4-capable connection. Copy the URI into Render’s secret `DATABASE_URL`. Use `postgresql+psycopg://` or `postgresql://`, the pooler username from Supabase, and `?sslmode=require`. Percent-encode any special characters in the database password. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
-3. Using a permitted PostgreSQL client and the libpq connection URI privately, create a backup with `pg_dump --format=custom --file=autorax-before-release.dump "$env:AUTORAX_PG_URI"` and inspect it with `pg_restore --list autorax-before-release.dump`. Restore first to a separate empty database using `pg_restore --exit-on-error --no-owner --no-privileges --dbname="$env:AUTORAX_RESTORE_URI" autorax-before-release.dump` and verify the restored records before any production recovery.
-4. Rotate the previously exposed admin token. Use distinct random secrets of at least 32 characters for `ADMIN_TOKEN`, `WORKSPACE_PASSWORD`, `CHECKPOINT_SOURCE_TOKEN`, `N8N_WEBHOOK_TOKEN`, and `N8N_AGENT_SECRET`. Use a separate `BATCH_OPERATOR_TOKEN` for AX-10 operators. Put these in secret settings.
-5. Startup runs migrations in order. To migrate explicitly from a trusted shell, set `DATABASE_URL` to the verified target and run `python -m app.migrate upgrade` then `python -m app.migrate status` from `backend`. Expect the current sequence through `025`. Retain the backup and avoid reset or schema replacement.
+1. Use the existing Hobby backend project project-ksmvb. Vercel builds index.py as FastAPI with Python 3.13 and a 60-second function limit. Check /ready for status, PostgreSQL and commit after each deployment.
+2. Keep DATABASE_URL, ADMIN_TOKEN, CHECKPOINT_SOURCE_TOKEN, N8N_WEBHOOK_TOKEN and N8N_AGENT_SECRET in the backend project’s Production environment only. Use distinct random application secrets. For DATABASE_URL use the Supabase pooler URI with its encoded password. The backend selects transaction pooling on Vercel, disables prepared statements and uses TLS. The app initializes migration 027 and earlier revisions through its lifespan in the isolated schema.
+3. Add an independent CRON_SECRET with at least 32 random characters to the backend Production environment. Redeploy and confirm Cron Jobs logs show an authorized GET to /internal/recover-pending. The cron runs daily at 06:15 UTC, 08:15 Cairo during standard time, within Vercel Hobby’s hourly precision. It scans durable PostgreSQL alert and email queues and only invokes configured n8n webhooks for work that is due. A manual admin action can call the same endpoint with X-Admin-Token. The empty queue consumes zero n8n executions. Both callers share the existing leases and trial guard.
+4. Verify the target project privately through Supabase SQL Editor: list tables in the autorax_backend schema and confirm the synthetic test rows there. Keep the demo schema and alias intact. Use a PostgreSQL backup for the hosted backend. Managed-file uploads and locally stored archive downloads return 503 on the hosted backend until durable object storage exists.
+5. Approval deadlines are audited through the durable recovery records and AX-04. Telegram retries and mail leases stay in PostgreSQL. AX-10 stores its batch position in PostgreSQL. Missed review-sync hooks require an AX-07 reconciliation or retry. Sandbox fulfillment reconciliation and simulated feeds stay unpublished. The Vercel cron handles notification recovery. Existing approval, workflow and agent callbacks remain request-driven.
 
-## 3. Connect GitHub, Render and Vercel
+## 3. Frontend preview and demonstration accounts
 
-1. Review `git status --short`, `git diff --check`, and `git diff --cached --name-only`. Use a release branch with the public repository’s existing history. Confirm the branch includes the backend, frontend, artifacts, synthetic sample data, migrations, and `n8n/trial/workflows`. Keep real environment files, access tokens, raw customer data and diagnostic captures out of Git. Push and merge through the normal GitHub review flow. [AutoraX on GitHub](https://github.com/Fara7wa7eed/AutoraX)
-2. On Render, use the existing AutoraX web service or connect the repository as a free Python web service. Leave **Root Directory** empty so the app sees artifacts, migration and data folders. Build with `pip install -r backend/requirements.txt`. Start with `cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Use `/ready` for the health check. Apply environment settings from `render.yaml`; set `PUBLIC_WEB_URL` and `CORS_ORIGINS` to the actual HTTPS frontend origin once known. Keep `AUTORAX_MODE=standard` and `REQUIRE_PRODUCTION_CONFIG=true`. A successful service responds to `/ready` with PostgreSQL and a loadable model. Inspect Render for out-of-memory exits and record observed memory. Free services sleep after idle periods and use ephemeral disks. [Render free-service limits](https://render.com/docs/free)
-3. On Vercel, select **Root Directory** `frontend`, **Framework** Vite, **Install** `npm ci`, **Build** `npm run build` and **Output** `dist`. Set the public build variable `VITE_API_BASE` to the real HTTPS Render origin, with no path. Redeploy. Set Render’s CORS list to the exact Vercel origins you intend to use. The bundled rewrite supports direct navigation. Verify `/welcome`, `/operator`, `/import` and `/track` and check the network panel for successful requests to Render. [Vite deployment on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
-4. Use username `operator` and the securely shared workspace password for the current shared operator login. For a customer, as admin create a username and password at `POST /v1/dispatch/customers` with `{"login":"submission.customer","password":"<private value>"}`; create a tracking record in Dispatch, then assign it with `PUT /v1/dispatch/customers/{customer_id}/orders`, body `{"event_ids":["<event id>"]}`. Both provisioning calls require the admin header and should run from a private client. Provision an active reviewer from `POST /v1/recovery/reviewers`, with `reviewer_id`, `region`, `role` and `available`. Give the returned reviewer token only to its intended reviewer.
-5. Create synthetic-only demonstration data. Verify a customer sees only the assigned orders. Restart or redeploy Render and sign in again. Compare the same saved event ID, prediction, tracking history, customer ownership and pending notifications before and after restart.
+1. In the existing frontend project project-574fr use VITE_API_BASE=https://project-ksmvb.vercel.app only for the codex/autorax-submission Preview branch, and rebuild that preview. The backend’s default CORS policy lists the preview branch alias. If using another preview domain, add that exact origin to the backend-only CORS_ORIGINS and redeploy. For approval-time cutover, add the public frontend origin to CORS_ORIGINS before promoting, then build with the Production VITE_API_BASE.
+2. Securely provision the named operator using POST /v1/workspace/operators with X-Admin-Token and a generated password. Provision a customer using POST /v1/dispatch/customers. Assign the synthetic order using PUT /v1/dispatch/customers/{customer_id}/orders. Create a reviewer using POST /v1/recovery/reviewers with the intended region and policy role. Store the returned reviewer token privately.
+3. Confirm the same synthetic order ID, ML prediction, owned customer parcel and scoped checkpoint are readable after a redeployment. Check wrong-scope requests and revoked sessions return 401. Time CSV and Digital Twin with representative test data. The CSV validator caps input at 250,000 characters and 100 records per request. Verify the selected workload within the 60-second function budget before increasing test size.
+4. Keep the existing public demo until live preview checks finish and the user approves promotion.
 
 ## 4. Configure n8n Cloud
 
@@ -64,9 +70,9 @@ Content-Type: application/json
 
 Use the workspace values in place of the example counts. Set `scheduled_remaining` to the number of future starts for the schedules you actually plan to publish. Reconcile only reservations you can tie to observed activity or establish were unused. The Automation page distinguishes the last reported Cloud counter from backend reservations. [n8n trial limits](https://docs.n8n.io/deploy/use-n8n-cloud/start-your-free-trial.md)
 
-2. From the repository root, use `python n8n/trial/configure_urls.py https://YOUR-ACTUAL-RENDER-ORIGIN` and import only the configured exports under `n8n/trial/configured`. Back up superseded workflows and deactivate conflicting triggers. Rebind **AutoraX Backend Admin Header** (`X-Admin-Token`), **AutoraX Inbound Webhook Header** (`X-AutoraX-Webhook-Token`), and **AutoraX Approved Retrieval Header** (`X-AutoraX-Agent`, value `N8N_AGENT_SECRET`, restricted to AX-18). AX-03 also requires a backend-issued individual reviewer token on each request. Keep secret values in n8n credentials.
-3. Reconnect Gmail OAuth in AX-14/15, Telegram bot in AX-07/13, Google Sheets OAuth in AX-12, OpenAI in AX-16/17/18 and Qdrant in AX-18. Complete OAuth from the selected n8n workspace with the callback displayed by its credential editor. Choose the actual tracking document and tab in AX-12. Check the Qdrant collections `autorax_approved_customer` and `autorax_approved_operator` against the embedding node’s model and dimensions, and verify approved metadata on each test point. Populate `AUTORAX_TELEGRAM_CHAT_ID`, `AUTORAX_DAILY_DIGEST_TO`, `AUTORAX_DAILY_DIGEST_DAYS=1`, `AUTORAX_WEBSITE_URL` and `AUTORAX_CSV_WORKFLOW=AX-10` in supported n8n configuration. Use designated demo recipients.
-4. Start with AX-01 and set it as the error workflow for eligible exports. Test AX-02, AX-10, AX-13, AX-09, AX-14, AX-03 and AX-06 with synthetic inputs. Test AX-18 audience isolation before AX-16/17. Import AX-07/11/12 for controlled use. Publish after verifying test results and the real workflow URLs. Keep AX-19/20 unpublished in production.
+2. Import AX-01 through AX-15 from the configured workflow package. Keep AX-16 through AX-18 as historical references and AX-19/20 unpublished. Rebind the backend admin and inbound webhook credentials. AX-03 requires an individual reviewer token.
+3. Reconnect Gmail OAuth in AX-14/15, Telegram in AX-07/13, and Google Sheets OAuth in AX-12. Choose the intended spreadsheet and tab. Verify the existing digest, Telegram, CSV and website variables with controlled recipients.
+4. Start with AX-01 and set it as the error workflow for eligible exports. Test AX-02, AX-10, AX-13, AX-09, AX-14, AX-03 and AX-06 with synthetic inputs. Import AX-07/11/12 for controlled use. Publish after verifying test results and the real workflow URLs. Keep AX-19/20 unpublished in production.
 5. Set backend webhook variables to the exact production URL from n8n. The suffixes below come from the supplied exports and can also be printed by `check_exports.py`. For direct invites, uploads and alerts use the specific authorized caller. The general webhook credential must stay server-side.
 
 | AX | URL path suffix | Backend mapping or caller |
@@ -80,19 +86,20 @@ Use the workspace values in place of the example counts. Set `scheduled_remainin
 | 11 | `9fe46c07-f045-4090-9f0c-3b94deae884c` | Authenticated checkpoint file integration |
 | 13 | `a67d0827-88db-4e5f-bb40-ce09f1310b2b` | `N8N_TELEGRAM_DISPATCH_WEBHOOK_URL` |
 | 14 | `autorax-customer-email-dispatch` | `N8N_CUSTOMER_EMAIL_WEBHOOK_URL`, one email per workflow start |
-| 16 | `e88dabaf-ba0e-4e98-8f07-d918190646cf` | `N8N_CUSTOMER_AGENT_WEBHOOK_URL` |
-| 17 | `7fc64512-62c9-4e35-b17d-04d24b6d9a94` | `N8N_OPERATOR_AGENT_WEBHOOK_URL` |
-| 18 | `4d42ee39-41d8-4e7a-a7c3-48cd05fe2f1c` | `N8N_APPROVED_KNOWLEDGE_WEBHOOK_URL`, using the dedicated retrieval credential |
 
-6. Enable only the required daily schedules after checking usage. The complete set is AX-04 at 07:00, AX-05 at 07:15, AX-08 at 07:30 and AX-15 at 08:00 Africa/Cairo. AX-07/10/12/13/14/19/20 have their polling nodes disabled. When configured, the running backend checks its durable notification queues every minute and skips empty queues. A database lease throttles each dispatch stream and the budget guard pauses starts when quota is unavailable. A sleeping service resumes these checks when it wakes. Manual drains must be counted separately. Reconcile uncertain email before retrying.
+6. Enable only the required daily schedules after checking usage. The complete set is AX-04 at 07:00, AX-05 at 07:15, AX-08 at 07:30 and AX-15 at 08:00 Africa/Cairo. AX-07/10/13/14/19/20 retain disabled historical polling. AX-12 uses the native Sheets Trigger at five-minute checks. When configured, the running backend checks its durable notification queues every minute and skips empty queues. A database lease throttles each dispatch stream and the budget guard pauses starts when quota is unavailable. On Vercel, the authenticated daily recovery job checks the saved queues instead. The continuous worker is disabled. Manual drains must be counted separately. Reconcile uncertain email before retrying.
 
-## 5. Install Google Sheets tracking
+## 5. Connect Google Sheets tracking
 
-1. Use a tracking tab with the header in [shipment_checkpoints.csv](data/samples/shipment_checkpoints.csv). Format IDs and timestamp strings as plain text or use correctly typed spreadsheet dates. Use the same `external_id` only when replaying the exact same checkpoint. For a corrected observation, keep the old evidence and submit a new source ID and a later observation time. Stale and conflicting updates are rejected.
-2. Put the [Apps Script](deploy/google-sheets-checkpoints.gs) in a standalone Apps Script project controlled by the integration owner. Keeping it standalone prevents ordinary spreadsheet editors from accessing the script and its credentials. Set the script properties `AUTORAX_API_ORIGIN`, `AUTORAX_CHECKPOINT_TOKEN` and `AUTORAX_CHECKPOINT_TAB`. The token must match Render’s `CHECKPOINT_SOURCE_TOKEN`.
-3. In the script project, install an **On edit** trigger for `onCheckpointEdit` from the intended spreadsheet. For a standalone script, use the editor to run a temporary one-time setup function with `ScriptApp.newTrigger('onCheckpointEdit').forSpreadsheet('<spreadsheet id>').onEdit().create()`. The owner must authorize spreadsheet and outbound requests. Test with a staff editor and grant only the project access Google requires for their trigger to run. Remove the temporary setup function after installation. [Google Apps Script installable triggers](https://developers.google.com/apps-script/guides/triggers/installable)
-4. For API-written rows, use controlled AX-12 with the specific source tab or the adapter from a trusted editor in an isolated test sheet. `reconcileSelectedCheckpointRows` uses the active selection and requires a spreadsheet-bound context. Keep that project restricted if the scoped credential is stored there.
-5. Test a new synthetic checkpoint against an existing tracked order. Repeat the same row to verify deduplication, then attempt a conflicting ID and an older scan. On the customer page, wait for the ordinary refresh and verify the timestamp and message correspond to the latest recorded checkpoint.
+1. Use the header in [Synthetic_Checkpoints.csv](data/demonstration/Synthetic_Checkpoints.csv).
+   Format event IDs and timezone-aware timestamps as text. Append new observations with unique `external_id` values.
+2. In AX-12 set the same authorized document ID and sheet tab on the native Google Sheets Trigger and manual read node.
+   Bind the trigger OAuth credential and the ordinary Google Sheets OAuth credential. The trigger checks every five minutes
+   for appended rows. Keep the workflow unpublished until both nodes can read the sheet.
+3. Bind an authorized backend header to the submit node. Check a synthetic order, repeat its source ID to confirm
+   deduplication, and verify the canonical checkpoint and customer tracking change separately.
+4. Use the manual path for older rows missed before activation. It retains per-row outcomes and limits requests to
+   500 input rows. Reusing a source ID with changed data produces a conflict; append a corrected observation with a new ID.
 
 ## 6. Demonstrate and submit
 
@@ -100,6 +107,47 @@ Use the workspace values in place of the example counts. Set `scheduled_remainin
 2. In `/import`, upload the [sample order CSV](frontend/public/samples/operational_shipments.csv). Try a copy with a blank required feature and a duplicate reference, inspect the preview, fix the data, then save valid rows. Verify risk scoring and find the record in Orders. Refresh the dashboard and confirm the n8n counter is unaffected.
 3. Where the imported order warrants it, review its incident evidence and Digital Twin estimates, then approve a planning recommendation with the authorized reviewer. Verify approval, handoff and any sandbox outcome separately.
 4. Update a synthetic checkpoint through Sheets and verify operator and customer views. Drain AX-13 and AX-14 with designated recipients. Capture provider acceptance and the queue state. Verify customer AI evidence uses the signed-in order and that an unavailable model displays the tracking fallback.
-5. Check the final counter, pending queue, failed workflows and trial expiry. Restart Render and verify persistence. Share the confirmed URLs and the steps actually demonstrated.
+5. Check the final counter, pending queue, failed workflows and trial expiry. Redeploy the backend and verify persistence. Share the confirmed URLs and the steps actually demonstrated.
 
 Before expiry, export the n8n workflows and back up PostgreSQL and the n8n persistent volume. For self-hosting, use `deploy/compose.yaml` on a persistent server, keep the n8n encryption key stable, recreate provider credentials and Google OAuth callbacks, and update the production webhook URLs. Reconcile queued and uncertain jobs before re-enabling dispatch. Confirm application health, database access, queued work, failures, trial usage and reserve each day.
+
+## Python AI and approved knowledge cutover
+
+Save `OPENAI_API_KEY` and `CRON_SECRET` in Vercel Production. Existing defaults are
+`OPENAI_BASE_URL=https://api.openai.com/v1`, `LLM_MODEL=gpt-5-mini`,
+`EMBEDDING_MODEL=text-embedding-3-large` and `PYTHON_RAG_ENABLED=false`.
+Keep the existing Supabase connection and Vercel frontend preview API origin.
+
+Migration 027 tries to enable pgvector in the existing database and creates a protected vector
+table with 3072-dimensional embeddings. Similarity uses exact cosine distance. The application
+can serve approved lexical BM25 results when vectors or embeddings are unavailable.
+If the database role cannot enable the extension, use the existing Supabase project's SQL Editor
+with the owner role. The script below assumes the extension is installed under `extensions`.
+If it is installed elsewhere, use the namespace returned by the first query in the vector column type.
+
+```sql
+select extnamespace::regnamespace from pg_extension where extname = 'vector';
+create extension if not exists vector with schema extensions;
+create table if not exists autorax_backend.approved_knowledge_vectors (
+  chunk_id varchar(160) primary key references autorax_backend.documents(chunk_id) on delete cascade,
+  sha256 varchar(64) not null,
+  embedding extensions.vector(3072) not null
+);
+alter table autorax_backend.approved_knowledge_vectors enable row level security;
+```
+
+1. Confirm the deployed SHA, PostgreSQL and `knowledge_retrieval` from `/ready`. BM25 uses lexical
+   matches across the first 300 eligible candidate chunks. Semantic search uses approved stored vectors.
+2. Use an admin token for `GET /v1/knowledge/vector-health` to verify the provider returns 3072-dimensional
+   embeddings. Upload or restore knowledge from original documents. Verify approval per active document version.
+   Use `PUT /v1/knowledge/documents/{doc_id}/approval` with audience, version and approval reference.
+   Resolved cases require a finalized approved review and real verified outcome. Drafts remain ineligible.
+3. Drain four chunks at a time with `POST /v1/knowledge/index/{audience}`. The existing authenticated
+   recovery cron can resume pending work. Use admin-only `POST /v1/knowledge/verify-python` with
+   audience, question and expected_document_id to verify generation and citations with synthetic evidence.
+4. After passing hosted checks, enable `PYTHON_RAG_ENABLED` and redeploy. Verify customer ownership,
+   Arabic and English, operator investigation, revocation and the n8n execution ledger. Disable the
+   flag to fall back to recorded order facts and BM25 without rolling back database migrations.
+
+AX-07 continues review reconciliation. It cannot approve knowledge automatically. The Python
+assistant, indexing and retrieval have no n8n calls. Promote the frontend only with owner approval.

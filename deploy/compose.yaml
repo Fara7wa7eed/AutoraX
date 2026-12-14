@@ -41,14 +41,10 @@ services:
       N8N_TELEGRAM_DISPATCH_WEBHOOK_URL: ${N8N_TELEGRAM_DISPATCH_WEBHOOK_URL:-}
       N8N_CUSTOMER_EMAIL_WEBHOOK_URL: ${N8N_CUSTOMER_EMAIL_WEBHOOK_URL:-}
       CHECKPOINT_SOURCE_TOKEN: ${CHECKPOINT_SOURCE_TOKEN:-}
-      N8N_CUSTOMER_AGENT_WEBHOOK_URL: ${N8N_CUSTOMER_AGENT_WEBHOOK_URL:-}
-      N8N_OPERATOR_AGENT_WEBHOOK_URL: ${N8N_OPERATOR_AGENT_WEBHOOK_URL:-}
       N8N_APPROVAL_FOLLOWUP_WEBHOOK_URL: ${N8N_APPROVAL_FOLLOWUP_WEBHOOK_URL:-}
       N8N_OPERATIONAL_SUBMISSION_WEBHOOK_URL: ${N8N_OPERATIONAL_SUBMISSION_WEBHOOK_URL:-}
       RESULTS_ARCHIVE_DIR: /srv/results
-      N8N_KNOWLEDGE_WEBHOOK_URL: "${N8N_KNOWLEDGE_WEBHOOK_URL:-}"
       N8N_REVIEW_SYNC_WEBHOOK_URL: "${N8N_REVIEW_SYNC_WEBHOOK_URL:-}"
-      N8N_OPERATIONAL_CHAT_WEBHOOK_URL: "${N8N_OPERATIONAL_CHAT_WEBHOOK_URL:-}"
       N8N_OPERATIONAL_TOKEN_FILE: "${N8N_OPERATIONAL_TOKEN_FILE:-}"
       N8N_ORDER_PROCESSING_WEBHOOK_URL: ${N8N_ORDER_PROCESSING_WEBHOOK_URL:-}
       TELEGRAM_REMINDER_INTERVAL_HOURS: ${TELEGRAM_REMINDER_INTERVAL_HOURS:-24}
@@ -94,8 +90,6 @@ services:
       AUTORAX_CSV_PATH: /data/${REPLAY_FILE:-samples/dataco_fixture.csv}
       N8N_RESTRICT_FILE_ACCESS_TO: "${N8N_RESTRICT_FILE_ACCESS_TO:-/data/person1_handoff;/data/samples}"
       AUTORAX_ADMIN_TOKEN: ${ADMIN_TOKEN}
-      QDRANT_URL: http://qdrant:6333
-      QDRANT_API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY in .env}
       AUTORAX_TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       AUTORAX_TELEGRAM_DISPATCH_WEBHOOK_URL: ${N8N_TELEGRAM_DISPATCH_WEBHOOK_URL:-}
       AUTORAX_DAILY_DIGEST_TO: ${DAILY_DIGEST_TO:-}
@@ -109,24 +103,10 @@ services:
       - "127.0.0.1:5678:5678"
     depends_on:
       - api
-      - qdrant
-    restart: unless-stopped
-
-  # Local vector store for the preserved RAG_autorax workflow.
-  qdrant:
-    profiles: ["n8n"]
-    image: qdrant/qdrant:v1.13.2
-    environment:
-      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY in .env}
-    volumes:
-      - qdrantdata:/qdrant/storage
-    ports:
-      - "127.0.0.1:6333:6333"
     restart: unless-stopped
 
 volumes:
   pgdata:
   n8ndata:
-  qdrantdata:
   knowledge_managed:
   results_archives:

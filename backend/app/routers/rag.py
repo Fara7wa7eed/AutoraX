@@ -1,8 +1,8 @@
 """Policy retrieval API: admin reindex and evidence search over knowledge/late_delivery_policy.md."""
 import re
 import hashlib
+from typing import Literal
 
-import httpx
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -14,10 +14,10 @@ from ..config import settings
 from ..db import get_db
 from ..rag import guard, indexer, retriever
 from ..rag import documents as document_ingest
+from ..rag import approved
 from ..models import Document, KnowledgeAsset, KnowledgeConflictReview, WorkflowExecution, utcnow
 from ..errors import ApiError
 from ..schemas import EvidenceStatus
-from ..review_sync import operational_headers
 from .operational_reviews import require_operational_admin
 from .ops import require_admin
 
@@ -28,46 +28,19 @@ class KnowledgeQuestion(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
 
 
-@router.post("/knowledge/n8n-chat")
-def n8n_knowledge_chat(body: KnowledgeQuestion) -> dict[str, str]:
-    message = body.message.strip()
-    if not message:
-        raise ApiError(422, "empty_question", "Enter a question.")
-    url = settings.n8n_knowledge_webhook_url.strip()
-    if not url:
-        raise ApiError(503, "knowledge_workflow_not_configured", "The n8n Knowledge workflow is not connected.")
-    try:
-        response = httpx.post(url, params={"message": message}, json={"message": message}, timeout=90)
-        if response.status_code == 404:
-            raise ApiError(503, "knowledge_workflow_inactive", "The n8n ChatBot webhook is inactive. Activate RAG_autorax in n8n to connect it.")
-        response.raise_for_status()
-        data = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise ApiError(502, "knowledge_workflow_unavailable", "The n8n Knowledge workflow could not answer. Try again shortly.") from exc
-    answer = data.get("Response") if isinstance(data, dict) else None
-    if not isinstance(answer, str) or not answer.strip():
-        raise ApiError(502, "knowledge_answer_missing", "The n8n workflow returned no answer.")
-    return {"answer": answer}
+def require_knowledge_session(request: Request):
+    # Production requests pass authenticated workspace middleware before reaching this route.
+    if not settings.require_production_config and not settings.workspace_password:
+        require_admin(request.headers.get("X-Admin-Token", ""))
 
 
+@router.post("/knowledge/chat", dependencies=[Depends(require_knowledge_session)])
+@router.post("/knowledge/n8n-chat", dependencies=[Depends(require_knowledge_session)], include_in_schema=False)
 @router.post("/knowledge/operations-chat", dependencies=[Depends(require_operational_admin)])
-def n8n_operations_chat(body: KnowledgeQuestion) -> dict[str, str]:
-    message = body.message.strip()
-    if not message:
+def knowledge_chat(body: KnowledgeQuestion, db: Session = Depends(get_db)) -> dict:
+    if not body.message.strip():
         raise ApiError(422, "empty_question", "Enter a question.")
-    url = settings.n8n_operational_chat_webhook_url.strip()
-    if not url:
-        raise ApiError(503, "operational_workflow_unconfigured", "The operational n8n workflow is not connected.")
-    try:
-        response = httpx.post(url, json={"message": message}, headers=operational_headers(), timeout=90)
-        response.raise_for_status()
-        data = response.json()
-    except (OSError, ValueError, httpx.HTTPError) as exc:
-        raise ApiError(502, "operational_workflow_unavailable", "The operational workflow could not answer.") from exc
-    answer = data.get("Response") if isinstance(data, dict) else None
-    if not isinstance(answer, str) or not answer.strip():
-        raise ApiError(502, "operational_answer_missing", "The operational workflow returned no answer.")
-    return {"answer": answer}
+    return approved.answer(db, body.message, "operator", generate=settings.python_rag_enabled)
 
 
 def policy_path() -> Path:
@@ -102,6 +75,74 @@ class KnowledgeAnswerIn(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     category: str | None = Field(None, max_length=64)
     k: int = Field(4, ge=1, le=10)
+
+
+Audience = Literal["customer", "operator"]
+
+
+class PythonRagProbe(BaseModel):
+    audience: Audience
+    question: str = Field(min_length=1, max_length=2000)
+    expected_document_id: str = Field(min_length=1, max_length=160)
+
+
+@router.post("/knowledge/verify-python", dependencies=[Depends(require_admin)])
+def verify_python(body: PythonRagProbe, db: Session = Depends(get_db)) -> dict:
+    result = approved.answer(db, body.question, body.audience)
+    cited = any(citation["document_id"] == body.expected_document_id for citation in result["citations"])
+    return {**result, "expected_document_cited": cited}
+
+
+class KnowledgeApprovalIn(BaseModel):
+    audience: Audience
+    version: str = Field(min_length=1,max_length=32)
+    approval_ref: str = Field(min_length=1,max_length=120,pattern=r"\S")
+    kind: Literal["policy","resolved_case"] = "policy"
+    verification_ref: str | None = Field(None,max_length=80)
+
+
+@router.get("/knowledge/vector-health", dependencies=[Depends(require_admin)])
+def vector_health(db: Session = Depends(get_db)) -> dict:
+    vector = bool(approved.vector_storage(db.connection()))
+    approved.embed(["AutoraX provider readiness"])
+    return {"retrieval": "pgvector" if vector else "bm25", "embeddings": "verified",
+            "dimensions": approved.DIMENSIONS}
+
+
+@router.put("/knowledge/documents/{doc_id}/approval", dependencies=[Depends(require_admin)])
+def approve_document(doc_id: str, body: KnowledgeApprovalIn, db: Session = Depends(get_db)) -> dict:
+    if body.kind == "resolved_case" and (body.audience != "operator" or not body.verification_ref
+                                        or not approved.verified_outcome(db,body.verification_ref)):
+        raise ApiError(422,"verified_outcome_required","Resolved cases require a finalized approved review and a real completed outcome.")
+    rows = list(db.scalars(select(Document).where(Document.doc_id==doc_id,
+                Document.doc_version==body.version,Document.active.is_(True)).with_for_update()))
+    if not rows:
+        raise ApiError(404,"knowledge_version_missing","No active chunks for that document version.")
+    for row in rows:
+        previous = row.metadata_json or {}
+        if previous.get("vector_status") in ("pending","indexed","revoked") and previous.get("visibility") != body.audience:
+            raise ApiError(409,"knowledge_audience_locked","Revoke and drain the previous audience before reassigning.")
+        metadata = {**previous,"approval":"approved","visibility":body.audience,"kind":body.kind,
+                    "approval_ref":body.approval_ref,"verification_ref":body.verification_ref}
+        row.metadata_json = {**metadata,"vector_status":"indexed" if metadata == previous and
+                             previous.get("vector_status") == "indexed" else "pending"}
+    db.commit()
+    return {"doc_id":doc_id,"version":body.version,"chunks":len(rows)}
+
+
+@router.delete("/knowledge/documents/{doc_id}/approval", dependencies=[Depends(require_admin)])
+def revoke_document(doc_id: str, db: Session = Depends(get_db)) -> dict:
+    rows = list(db.scalars(select(Document).where(Document.doc_id==doc_id,
+        Document.metadata_json["approval"].as_string()=="approved").with_for_update()))
+    for row in rows:
+        row.metadata_json = {**row.metadata_json,"approval":"revoked","vector_status":"revoked"}
+    db.commit()
+    return {"revoked":len(rows)}
+
+
+@router.post("/knowledge/index/{audience}", dependencies=[Depends(require_admin)])
+def drain_knowledge(audience: Audience, db: Session = Depends(get_db)) -> dict:
+    return approved.drain(db,audience)
 
 
 class ConflictReviewIn(BaseModel):
@@ -153,6 +194,8 @@ def search(body: SearchIn, db: Session = Depends(get_db)):
 @router.post("/knowledge/answer")
 def answer_knowledge(body: KnowledgeAnswerIn, db: Session = Depends(get_db)) -> dict:
     """Evidence-only supply-chain lookup; returns cited excerpts and abstains when retrieval finds no evidence."""
+    if settings.python_rag_enabled:
+        return approved.answer(db,body.query,"operator")
     query, flags = guard.sanitize(body.query)
     if policy_path().is_file():
         indexer.ensure_indexed(db, policy_path())
@@ -278,9 +321,12 @@ def archive_knowledge_document(doc_id: str, db: Session = Depends(get_db)) -> di
     asset = db.get(KnowledgeAsset, doc_id)
     if asset is None:
         raise ApiError(404, "document_not_found", "Knowledge document not found")
-    # Keep source bytes, provenance and chunks for audit; explicit archive removes it from retrieval.
-    for row in db.scalars(select(Document).where(Document.doc_id == doc_id)):
+    # Preserve provenance and hide the archived chunks as soon as the transaction commits.
+    for row in db.scalars(select(Document).where(Document.doc_id == doc_id).with_for_update()):
         row.active = False
+        metadata = row.metadata_json or {}
+        if metadata.get("approval") == "approved":
+            row.metadata_json = {**metadata, "approval": "revoked", "vector_status": "revoked"}
     asset.processing_status = "archived"
     asset.last_modified = utcnow()
     db.commit()

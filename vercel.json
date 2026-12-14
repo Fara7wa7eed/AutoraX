@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "crons": [{ "path": "/internal/recover-pending", "schedule": "15 6 * * *" }],
+  "functions": {
+    "index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{backend/app,database/migrations,artifacts/late_delivery_v1,config,knowledge,data/twin_pack,data/samples}/**",
+      "excludeFiles": "{frontend,backend/tests,docs,deploy,n8n,ml,tests,handover}/**"
+    }
+  }
+}

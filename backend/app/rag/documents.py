@@ -101,7 +101,7 @@ def ingest(db: Session, *, filename: str, content: bytes, category: str, source:
         text = _extract(safe_name, content)
         blocks = _chunks(text)
         # Prepare embeddings before mutating the active version so failures preserve approved/current content.
-        vectors = embed([f"{safe_name}\n{block}" for block in blocks]) if settings.retrieval_backend == "openai" else [None] * len(blocks)
+        vectors = embed([f"{safe_name}\n{block}" for block in blocks]) if (settings.retrieval_backend == "openai" and not settings.autorax_isolated_schema) else [None] * len(blocks)
     except ApiError as exc:
         now = utcnow()
         if old:
@@ -113,16 +113,22 @@ def ingest(db: Session, *, filename: str, content: bytes, category: str, source:
                                   created_at=now, last_modified=now))
         db.commit()
         raise
-    store = Path(settings.managed_knowledge_dir) if settings.managed_knowledge_dir else Path(settings.knowledge_dir) / "managed"
-    store.mkdir(parents=True, exist_ok=True)
-    dest = store / f"{doc_id}-{version}{ext}"
-    temp = dest.with_suffix(dest.suffix + ".tmp")
+    # Hosted ingestion stores normalized text in PostgreSQL without retaining the upload.
+    dest = temp = None
+    if not settings.autorax_isolated_schema:
+        store = Path(settings.managed_knowledge_dir) if settings.managed_knowledge_dir else Path(settings.knowledge_dir) / "managed"
+        store.mkdir(parents=True, exist_ok=True)
+        dest = store / f"{doc_id}-{version}{ext}"
+        temp = dest.with_suffix(dest.suffix + ".tmp")
     try:
-        temp.write_bytes(content)
-        temp.replace(dest)
+        if temp is not None:
+            temp.write_bytes(content)
+            temp.replace(dest)
         now = utcnow()
         for row in db.scalars(select(Document).where(Document.doc_id == doc_id, Document.active.is_(True))):
             row.active = False
+            if (row.metadata_json or {}).get("approval") == "approved":
+                row.metadata_json = {**row.metadata_json, "approval":"revoked","vector_status":"revoked"}
         for i, (block, vector) in enumerate(zip(blocks, vectors)):
             chunk_id = f"{doc_id}:{version}:{i:05d}"
             db.add(Document(chunk_id=chunk_id, doc_id=doc_id, doc_version=version, block_id=f"C{i+1}",
@@ -136,17 +142,18 @@ def ingest(db: Session, *, filename: str, content: bytes, category: str, source:
                                            "processing_status": "indexed", "document_sha256": checksum}, active=True))
         if old:
             old.document_name, old.document_type, old.category = safe_name, ext.lstrip("."), category
-            old.version, old.source, old.sha256, old.path = version, source[:255], checksum, str(dest)
+            old.version, old.source, old.sha256, old.path = version, source[:255], checksum, (str(dest) if dest is not None else "")
             old.provenance, old.processing_status, old.error, old.last_modified = provenance, "indexed", None, now
         else:
             db.add(KnowledgeAsset(doc_id=doc_id, document_name=safe_name, document_type=ext.lstrip("."),
                                   category=category, version=version, source=source[:255], sha256=checksum,
-                                  path=str(dest), provenance=provenance, processing_status="indexed",
+                                  path=(str(dest) if dest is not None else ""), provenance=provenance, processing_status="indexed",
                                   created_at=now, last_modified=now))
         db.commit()
     except Exception:
         db.rollback()
-        temp.unlink(missing_ok=True)
+        if temp is not None:
+            temp.unlink(missing_ok=True)
         raise
     return {"doc_id": doc_id, "version": version, "status": "indexed", "unchanged": False,
             "chunks": len(blocks), "sha256": checksum}

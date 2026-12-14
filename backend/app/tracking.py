@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import AwareDatetime, BaseModel, Field
-from sqlalchemy import insert, select, update
+from sqlalchemy import and_, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,18 @@ router = APIRouter(tags=["Order tracking"])
 stages = ["Factory", "Storage in", "Storage out", "Shipping", "Market", "Delivered"]
 admin = [Depends(require_admin)]
 dispatch_data_class = "synthetic_test" if settings.autorax_mode == "competition_demo" else "operational_input"
+DEMO_DATASET = "autorax_synthetic_demonstration_v1"
+
+
+def demonstration_order(event):
+    return event.data_class == "synthetic_test" and event.source_dataset == DEMO_DATASET
+
+
+def dispatch_orders_scope():
+    criteria = Event.data_class == dispatch_data_class
+    if settings.autorax_mode != "competition_demo":
+        criteria = or_(criteria, and_(Event.data_class == "synthetic_test", Event.source_dataset == DEMO_DATASET))
+    return criteria
 
 
 def now():
@@ -55,15 +67,15 @@ def visible(row):
 def orders(db: Session = Depends(get_db)):
     latest = select(Prediction.risk_score).where(Prediction.event_id == Event.event_id).order_by(
         Prediction.created_at.desc(), Prediction.prediction_id.desc()).limit(1).correlate(Event).scalar_subquery()
-    query = (select(Event.event_id.label("key"), Event.source_record_id, Event.features, latest.label("score"), tracking)
+    query = (select(Event.event_id.label("key"), Event.source_record_id, Event.features, Event.data_class, latest.label("score"), tracking)
              .select_from(Event).outerjoin(tracking, tracking.c.event_id == Event.event_id)
-             .where(Event.data_class == dispatch_data_class).order_by(Event.ingested_at.desc()))
+             .where(dispatch_orders_scope()).order_by(Event.ingested_at.desc()))
     result = []
     for row in db.execute(query).mappings():
         tier = get_predictor().tier(row["score"], row["features"]["shipping_mode"]) if row["score"] is not None else "Unscored"
         info = visible(row) if row["version"] else {"reference":row["source_record_id"], "version":0}
         priority, reason = classify(row if row["version"] else None)
-        result.append({**info, "priority":priority, "priority_reason":reason, "priority_rule":RULE_VERSION, "id":row["key"], "tier":tier, "email":row["email"]})
+        result.append({**info, "priority":priority, "priority_reason":reason, "priority_rule":RULE_VERSION, "id":row["key"], "tier":tier, "risk_score":row["score"], "data_class":row["data_class"], "email":row["email"]})
     return result
 
 
@@ -76,8 +88,10 @@ def submit_movement(eid: str, body: Movement, db: Session = Depends(get_db)):
 
 def move(eid: str, body: Movement, db: Session, *, commit: bool = True):
     event = db.get(Event,eid)
-    if not event or event.data_class != dispatch_data_class:
+    if not event or (event.data_class != dispatch_data_class and not demonstration_order(event)):
         raise ApiError(404,"missing","Operational order unavailable.")
+    if demonstration_order(event) and body.email:
+        raise ApiError(422, "demo_email", "Synthetic fixtures allow message-board updates only.")
     old = db.execute(select(tracking).where(tracking.c.event_id == eid)).mappings().first()
     conflict = ApiError(409,"stale","Order changed. Reload before saving.")
     if (old["version"] if old else 0) != body.version:
@@ -166,11 +180,27 @@ def intent_tools():
 
 
 @router.post("/v1/customer/ask")
-def ask(body:Question, row=Depends(customer_row), data=Depends(customer)):
-    from .agent_tools import invoke
-    answer = invoke(settings.n8n_customer_agent_webhook_url, row["token"], "customer", body.question)
-    if answer:
-        return {"answer":answer, "source":data["messages"][0]["at"], "mode":"n8n_agent"}
+def ask(body:Question, row=Depends(customer_row), data=Depends(customer), db: Session = Depends(get_db)):
+    if settings.python_rag_enabled:
+        from .rag.approved import answer as python_answer
+        # customer_row has already resolved the authorized customer/order pair or private tracking credential.
+        records = {key:data[key] for key in ("reference","stage","location","due","promised_at","late")}
+        records["checkpoints"] = [{key:item[key] for key in ("at","stage","location")}
+                                  for item in data["messages"][:5]]
+        try:
+            result = python_answer(db,body.question,"customer",records)
+            return {**result,"source":next(iter(data["messages"]),{}).get("at"),"mode":"python_rag"}
+        except ApiError:
+            # The local tracking answer remains available during provider failures.
+            if any("\u0600" <= c <= "\u06ff" for c in body.question):
+                return {"answer":f'آخر حالة مسجلة: {data["stage"]} في {data["location"]}. موعد التسليم المتوقع: {data["due"]}.',
+                        "source":next(iter(data["messages"]),{}).get("at"),"mode":"database"}
+    if not settings.python_rag_enabled:
+        from .rag.approved import answer as lexical_answer
+
+        policy = lexical_answer(db, body.question, "customer", generate=False)
+        if policy["citations"]:
+            return {**policy, "source": next(iter(data["messages"]), {}).get("at"), "mode": "bm25"}
     model, matrix, tools = intent_tools()
     scores = (matrix @ model.transform([body.question]).T).toarray().ravel()
     tool = tools[scores.argmax()] if scores.max() >= .23 else "unknown"
@@ -180,7 +210,7 @@ def ask(body:Question, row=Depends(customer_row), data=Depends(customer)):
                "history":" ".join(item["message"] for item in data["messages"][:3]),
                "plan":"Recorded plan · "+data["strategy"],
                "unknown":"I can check your last location, delivery date, recent updates or recovery plan."}
-    return {"answer":answers[tool],"source":data["messages"][0]["at"]}
+    return {"answer":answers[tool],"source":next(iter(data["messages"]), {}).get("at")}
 
 
 @router.get("/v1/dispatch/changes",dependencies=admin)

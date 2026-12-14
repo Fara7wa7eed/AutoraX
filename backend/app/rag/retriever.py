@@ -32,7 +32,7 @@ _SYN = {"packag": "shipment", "parcel": "shipment", "disclaimer": "disclosur", "
         "stock": "inventory", "arriv": "deliver", "arrival": "deliver", "eta": "deliver",
         "down": "unavailabl", "outag": "unavailabl", "offlin": "unavailabl"}
 MIN_TERMS = 2          # ...or the top hit must match at least this many distinct query terms
-_TOKEN = re.compile(r"ld\s*-\s*\d+|[a-z0-9]+")
+_TOKEN = re.compile(r"ld\s*-\s*\d+|[^\W_]+")
 _RULE_REF = re.compile(r"\bld\s*-?\s*(\d{1,2})\b", re.I)
 
 
@@ -76,12 +76,12 @@ def _rule_refs(query: str) -> list[str]:
     return list(dict.fromkeys(f"LD-{int(n)}" for n in _RULE_REF.findall(query)))
 
 
-def _bm25(docs: list[Document], query: str) -> list[tuple[Document, float]]:
+def _bm25(docs: list[Document], query: str, *, min_score: float = MIN_SCORE) -> list[tuple[Document, float]]:
     q = tokenize(query)
     if not q or not docs:
         return []
     toks = [tokenize(f"{d.title} {d.title} {d.text}") for d in docs]  # title counted twice (boost)
-    n, avgdl = len(docs), sum(map(len, toks)) / len(docs)
+    n, avgdl = len(docs), max(1, sum(map(len, toks)) / len(docs))
     df = Counter(t for ts in toks for t in set(ts))
     idf = {t: math.log(1 + (n - df[t] + 0.5) / (df[t] + 0.5)) for t in set(q)}
     total_idf = sum(idf.values())  # distinct terms, like `matched` (folded synonyms must not dilute coverage)
@@ -93,7 +93,7 @@ def _bm25(docs: list[Document], query: str) -> list[tuple[Document, float]]:
         scored.append((d, s, sum(idf[t] for t in matched) / total_idf, len(matched)))
     scored.sort(key=lambda x: -x[1])
     top, top_cov, top_terms = scored[0][1:]
-    if top < MIN_SCORE or (top_cov < MIN_COVERAGE and top_terms < MIN_TERMS):
+    if top < min_score or (top_cov < MIN_COVERAGE and top_terms < MIN_TERMS):
         return []
     return [(d, s) for d, s, *_ in scored if s >= REL_CUTOFF * top]
 

@@ -7,6 +7,7 @@ from app.db import SessionLocal
 
 def test_reconciliation_reservations_and_exhaustion(client, monkeypatch):
     monkeypatch.setattr(settings, "require_production_config", True)
+    monkeypatch.setattr(settings, "admin_token", "fixture-budget-admin-secret-over-32-characters")
     assert not automation_budget.reserve(2)
 
     headers = {"X-Admin-Token": settings.admin_token}

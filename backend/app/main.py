@@ -1,16 +1,18 @@
 from contextlib import asynccontextmanager
 import asyncio
 import logging
+import os
+import re
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import text
 
 from . import errors, migrate
-from .workspace_access import issue_operator_session, workspace_access
+from .workspace_access import issue_operator_session, matches, workspace_access
 from .config import settings
 from .db import SessionLocal, engine
 from .predictor import get_predictor
@@ -26,10 +28,10 @@ async def lifespan(_app: FastAPI):
     if settings.require_production_config:
         if engine.dialect.name != "postgresql":
             raise RuntimeError("Production requires PostgreSQL.")
-        secrets = (settings.admin_token, settings.workspace_password, settings.checkpoint_source_token,
+        secrets = (settings.admin_token, settings.checkpoint_source_token,
                    settings.n8n_webhook_token, settings.n8n_agent_secret)
         if any(len(value) < 32 or value.startswith("REPLACE_") for value in secrets) or len(set(secrets)) != len(secrets):
-            raise RuntimeError("Production requires distinct configured admin, workspace, checkpoint, webhook and agent secrets.")
+            raise RuntimeError("Production requires distinct configured admin, checkpoint, webhook and agent secrets.")
     if settings.autorax_mode == "pilot":
         if not settings.workspace_password or settings.llm_provider != "none" or settings.retrieval_backend != "bm25":
             raise RuntimeError("Pilot requires workspace authentication and local scoring and retrieval.")
@@ -46,6 +48,10 @@ async def lifespan(_app: FastAPI):
         with engine.begin() as conn:
             conn.execute(text("SELECT pg_advisory_xact_lock(4417202)"))
             conn.execute(text("CREATE SCHEMA IF NOT EXISTS autorax_competition_demo"))
+    if settings.autorax_isolated_schema:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(4417203)"))
+            conn.execute(text("CREATE SCHEMA IF NOT EXISTS autorax_backend"))
     migrate.upgrade(engine)
     if settings.autorax_mode == "competition_demo":
         from .competition_demo import seed
@@ -75,7 +81,7 @@ async def lifespan(_app: FastAPI):
         log.exception("Prediction model could not be loaded at startup")
     stop_notifications = asyncio.Event()
     notification_task = None
-    if settings.autorax_mode == "standard" and settings.n8n_webhook_token and (
+    if os.getenv("VERCEL") != "1" and settings.autorax_mode == "standard" and settings.n8n_webhook_token and (
         settings.n8n_telegram_dispatch_webhook_url or settings.n8n_customer_email_webhook_url
     ):
         from .notification_dispatch import run
@@ -141,9 +147,33 @@ if settings.autorax_mode == "pilot":
                             if isinstance(route, APIRoute) and route.endpoint in allowed]
 
 
+from .operators import router as operator_router
+app.include_router(operator_router)
+
+
+@app.get("/internal/recover-pending", include_in_schema=False)
+def recover_pending(authorization: str = Header(default=""), x_admin_token: str = Header(default="")):
+    scheme, _, token = authorization.partition(" ")
+    cron_authorized = scheme.lower() == "bearer" and matches(token, os.getenv("CRON_SECRET", ""))
+    if not cron_authorized and not matches(x_admin_token, settings.admin_token):
+        raise errors.ApiError(401, "recovery_auth", "Recovery authorization required.")
+    from .notification_dispatch import dispatch_due
+    dispatch_due()
+    if not settings.openai_api_key:
+        return {"status": "checked"}
+    from .db import get_db
+    from .rag.approved import drain_pending
+    session = get_db()
+    try:
+        return {"status": "checked", "knowledge": drain_pending(next(session))}
+    finally:
+        session.close()
+
+
 @app.get("/v1/workspace")
 def workspace(operator: bool = False):
-    result = {"mode": settings.autorax_mode, "operator_login_required": bool(settings.workspace_password),
+    result = {"mode": settings.autorax_mode, "operator_login_required": bool(settings.workspace_password) or settings.require_production_config,
+              "named_operator_login": settings.require_production_config,
               "reviewer_credential_required": settings.require_production_config}
     if operator and settings.autorax_mode == "competition_demo":
         result["operator_session"] = issue_operator_session()
@@ -162,13 +192,20 @@ def health():
 
 @app.get("/ready", tags=["ops"])
 def ready():
+    from .rag.approved import vector_storage
+
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
+        knowledge_retrieval = "pgvector" if vector_storage(conn) else "bm25"
     try:
         get_predictor()
     except Exception as exc:
         raise errors.ApiError(503, "model_unavailable", "Shipment scoring is unavailable.") from exc
-    return {"status": "ready", "database": engine.dialect.name}
+    result = {"status": "ready", "database": engine.dialect.name, "knowledge_retrieval": knowledge_retrieval}
+    commit = os.getenv("RENDER_GIT_COMMIT") or os.getenv("VERCEL_GIT_COMMIT_SHA", "")
+    if re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        result["commit"] = commit
+    return result
 
 
 class SPAStaticFiles(StaticFiles):

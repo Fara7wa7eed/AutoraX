@@ -20,7 +20,7 @@ def test_operator_policy_and_twin_tools_are_order_scoped(client, monkeypatch):
     assert len(run.json()["alternatives"]) > 1
     reference = client.get(policy,headers=operator,params={"q":"LD-17"})
     assert reference.status_code == 200
-    assert reference.json()["document_status"] == "draft for team approval"
+    assert reference.json()["hits"] == []
 
 def test_customer_support_deduplicates_and_requires_dispatch_credential(client):
     eid = "support-order"
@@ -54,26 +54,30 @@ def test_recorded_delivery_performance_counts_only_operational_orders(client):
     assert sum(day["orders"] for day in stats["daily_intake"])==1
     assert stats["delivery"]["late"]==1 and stats["delivery"]["average_late_hours"]>0
 
-def test_approved_knowledge_filters_drafts_and_resolved_cases_for_customer(monkeypatch):
+def test_approved_knowledge_filters_drafts_and_unverified_cases(client):
     from app import agent_tools
-    monkeypatch.setattr(settings,"autorax_mode","standard")
-    monkeypatch.setattr(settings,"n8n_agent_secret","isolated-knowledge-"+"x"*32)
-    monkeypatch.setattr(settings,"n8n_approved_knowledge_webhook_url","http://knowledge.invalid")
-    def row(kind, approval, visibility, verification=None):
-        return {"document":{"pageContent":"Reference","metadata":{"kind":kind,"approval":approval,
-            "visibility":visibility,"source":kind+"-"+approval,"version":"1","approval_ref":"approved-1",
-            "verification_ref":verification}}}
-    records=[row("policy","approved","customer"),row("policy","draft","customer"),
-             row("resolved_case","approved","operator","verified-1"),row("resolved_case","approved","operator")]
-    class Response:
-        def raise_for_status(self): pass
-        def json(self): return records
-    monkeypatch.setattr(agent_tools.httpx,"post",lambda *args,**kwargs:Response())
-    customer=agent_tools.approved_knowledge("delivery policy","customer")["hits"]
-    operator=agent_tools.approved_knowledge("delivery policy","operator")["hits"]
-    assert [item["kind"] for item in customer]==["policy"]
-    assert [item["kind"] for item in operator]==["policy","resolved_case"]
-    assert operator[1]["verification_ref"]=="verified-1"
+    from app.db import SessionLocal
+    from app.models import Document
+
+    with SessionLocal() as db:
+        for identifier, kind, state, audience in (
+            ("customer", "policy", "approved", "customer"),
+            ("draft", "policy", "draft", "customer"),
+            ("operator", "policy", "approved", "operator"),
+            ("unverified", "resolved_case", "approved", "operator"),
+        ):
+            db.add(Document(
+                chunk_id=identifier, doc_id=identifier, doc_version="1", block_id="1",
+                section="policy", title="Delivery policy fixture", text="Delivery policy fixture",
+                sha256="a" * 64, metadata_json={
+                    "approval": state, "visibility": audience, "kind": kind, "vector_status": "pending",
+                },
+            ))
+        db.commit()
+        for audience in ("customer", "operator"):
+            hits = agent_tools.approved_knowledge("delivery policy", audience, db)["hits"]
+            assert [hit["document_id"] for hit in hits] == [audience]
+
 
 def test_crosswalk_requires_recorded_product_and_checkpoint(client, monkeypatch, tmp_path):
     import json

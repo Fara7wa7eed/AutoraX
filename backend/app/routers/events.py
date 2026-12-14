@@ -55,17 +55,21 @@ def analyze_shipment(body: ShipmentAnalyzeIn, response: Response, db: Session = 
     return _analyze_shipment(body, response, db, dispatch=True)
 
 
-def _analyze_shipment(body, response, db, *, dispatch):
+def _analyze_shipment(body, response, db, *, dispatch, demonstration=False):
+    from ..tracking import DEMO_DATASET
+
+    dataset = DEMO_DATASET if demonstration else "operational_shipments"
+    data_class = "synthetic_test" if demonstration else "operational_input"
     ref = body.shipment_reference.strip()
     if not ref:
         raise ApiError(422, "missing_reference", "Enter a shipment reference.")
-    existing = db.scalar(select(Event).where(Event.source_dataset == "operational_shipments",
+    existing = db.scalar(select(Event).where(Event.source_dataset == dataset,
                                              Event.source_record_id == ref).with_for_update())
     submitted_time = body.order_datetime
     event_body = EventIn(event_id=existing.event_id if existing else str(uuid.uuid5(
-        uuid.NAMESPACE_URL, f"autorax:operational_shipments:{ref}")), source_dataset="operational_shipments",
+        uuid.NAMESPACE_URL, f"autorax:{dataset}:{ref}")), source_dataset=dataset,
         source_record_id=ref, event_time=submitted_time,
-        data_class="operational_input", features=body.features.model_dump(), order_metadata=body.order_metadata)
+        data_class=data_class, features=body.features.model_dump(), order_metadata=body.order_metadata)
     if submitted_time.tzinfo:
         submitted_time = submitted_time.astimezone(timezone.utc)
     if existing is not None:
@@ -107,15 +111,15 @@ def _analyze_shipment(body, response, db, *, dispatch):
     if manual_reasons:
         event.status, event.status_reason = "quarantined", "Manual review required under LD-17."
         alert = None
-        if scored["tier"] == "HIGH":
+        if scored["tier"] == "HIGH" and not demonstration:
             from .ops import _queue_initial_telegram
             alert, _ = _queue_initial_telegram(db, event)
         db.commit()
-        follow_up = trigger_operational_followup({"event_id": event.event_id, "data_class": "operational_input",
+        follow_up = trigger_operational_followup({"event_id": event.event_id, "data_class": data_class,
             "tier": scored["tier"], "review_state": "manual_review_required", "manual_review_required": True,
             "telegram_alert_queued": alert is not None},
             created=created and dispatch)
-        return {"event_id": event.event_id, "created": created, "data_class": "operational_input",
+        return {"event_id": event.event_id, "created": created, "data_class": data_class,
             "tier": scored["tier"], "risk_score": scored["risk_score"], "warnings": scored["warnings"],
             "review_state": "manual_review_required", "manual_review_reasons": manual_reasons,
             "recommendation_id": None, "recommendation": None, "execution_performed": False,
@@ -150,14 +154,14 @@ def _analyze_shipment(body, response, db, *, dispatch):
     else:
         required_response = s5_response(scored["tier"], features["shipping_mode"], recommendation_service.load_params())
     alert = None
-    if scored["tier"] == "HIGH":
+    if scored["tier"] == "HIGH" and not demonstration:
         from .ops import _queue_initial_telegram
         alert, _ = _queue_initial_telegram(db, event)
     db.commit()
-    follow_up = trigger_operational_followup({"event_id": event.event_id, "data_class": "operational_input",
+    follow_up = trigger_operational_followup({"event_id": event.event_id, "data_class": data_class,
         "tier": scored["tier"], "review_state": "recommendation_pending_review" if recommendation_id else "scored",
         "manual_review_required": False, "telegram_alert_queued": alert is not None}, created=created and dispatch)
-    return {"event_id": event.event_id, "created": created, "data_class": "operational_input",
+    return {"event_id": event.event_id, "created": created, "data_class": data_class,
         "tier": scored["tier"], "risk_score": scored["risk_score"], "warnings": scored["warnings"],
         "manual_review_reasons": [],
         "review_state": "recommendation_pending_review" if recommendation_id else "scored",
@@ -169,6 +173,7 @@ def _analyze_shipment(body, response, db, *, dispatch):
 class ShipmentCsv(BaseModel):
     csv_text: str = Field(min_length=1, max_length=250_000)
     preview: bool = True
+    demonstration: bool = False
 
 
 _CSV_REQUIRED = {"shipment_reference", "order_datetime", *FeaturesV1.model_fields}
@@ -178,8 +183,10 @@ _CSV_TIMESTAMP = TypeAdapter(AwareDatetime)
 
 
 @router.post("/shipments/import-csv")
-def import_shipments_csv(body: ShipmentCsv, db: Session = Depends(get_db)) -> dict:
+def import_shipments_csv(body: ShipmentCsv, db: Session = Depends(get_db), x_admin_token: str = Header("")) -> dict:
     """Read and validate a bounded operational CSV using the single-shipment model contract."""
+    if body.demonstration:
+        require_admin(x_admin_token)
     reader = csv.reader(io.StringIO(body.csv_text.lstrip("\ufeff")), strict=True)
     try:
         header = [re.sub(r"[\s-]+", "_", name.strip().lower()) for name in next(reader, [])]
@@ -227,13 +234,13 @@ def import_shipments_csv(body: ShipmentCsv, db: Session = Depends(get_db)) -> di
             result["status"] = "ready"
             continue
         try:
-            saved = _analyze_shipment(shipment, Response(), db, dispatch=False)
+            saved = _analyze_shipment(shipment, Response(), db, dispatch=False, demonstration=body.demonstration)
         except ApiError as exc:
             db.rollback()
             result.update(status="failed", errors=[exc.message])
             continue
         result.update(status="saved" if saved["created"] else "already_saved", tier=saved["tier"],
-                      event_id=saved["event_id"])
+                      event_id=saved["event_id"], risk_score=saved["risk_score"])
     return {"preview": body.preview, "rows": results}
 
 

@@ -1,0 +1,14 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+sqlalchemy==2.0.36
+psycopg[binary]==3.2.3
+pydantic-settings==2.6.1
+# model serving: keep identical to the versions in artifacts/late_delivery_v1/metadata.json
+scikit-learn==1.9.1
+pandas==3.1.0
+numpy==2.5.4
+joblib==1.6.0
+PyYAML==6.0.3
+networkx==3.7
+httpx==0.28.1
+pypdf==7.0.1
