@@ -12,6 +12,42 @@ The public competition demo opens directly and uses synthetic shipments. **Usern
 | --- | --- | --- |
 | Operator | [Control Tower](https://project-574fr.vercel.app/operator) | Open an order, inspect its risk and recorded evidence, then compare recovery strategies in Digital Twin. |
 | Customer | [Customer tracking](https://project-574fr.vercel.app/track) | Open a sample shipment to see its stage, last recorded location, delivery estimate, and messages. |
+## 🚀 Live Demo — AutoraX
+
+**AI-Powered Supply Chain Control Tower**
+
+**Website:** https://project-574fr.vercel.app/
+
+### 🖥️ Operator Portal
+
+**Access:** https://project-574fr.vercel.app/operator
+
+| Field | Credentials |
+|---|---|
+| Username | `demo.operator.291a607e` |
+| Password | `zrZNdrGWVr6aP6PmZAFGm6NcG0Rz2cGMGji57A` |
+
+### 📦 Customer Portal
+
+**Access:** https://project-574fr.vercel.app/track
+
+| Field | Credentials |
+|---|---|
+| Username | `demo.customer.291a607e` |
+| Password | `oiepdyNm4lP4jgOvy_xThLuLEaGG-87S` |
+
+### 🔐 Additional Operator Access
+
+Additional privileged operator credentials =  7027449be258a7865a841fb63eba3f3ba1544856ae6a0b84ac09c1ba1c2be72a.
+
+### 📚 Project Resources
+
+- **Live Website:** https://project-574fr.vercel.app/
+- **GitHub Repository:** https://github.com/Fara7wa7eed/AutoraX
+- **Project Documentation:** https://drive.google.com/file/d/1DtP42sWRp0yAMeEpbXxDlQbPoD2DvjA-/view
+- **Backend API:** https://project-ksmvb.vercel.app/docs
+- **Backend Health Check:** https://project-ksmvb.vercel.app/ready
+
 
 For authorized testing on the newer release, use the [protected operator preview](https://project-574fr-git-codex-autorax-submission-autorax.vercel.app/) or the [protected customer preview](https://project-574fr-git-codex-autorax-submission-autorax.vercel.app/track). The project owner supplies the named operator, assigned customer, and reviewer credentials through the private handover. The Dispatch Desk has its own administrative authorization.
 
